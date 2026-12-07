@@ -13,7 +13,8 @@ async function getJSON(url, tentativas = 4) {
       const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': UA }, signal: AbortSignal.timeout(60000) });
       if (r.status === 204) return null;
       if (r.ok) return await r.json();
-      ultimo = new Error(`PNCP respondeu ${r.status} em ${url}`);
+      const corpo = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+      ultimo = new Error(`PNCP respondeu ${r.status} em ${url}${corpo ? ' · ' + corpo : ''}`);
       if (r.status !== 429 && r.status < 500) throw ultimo;
     } catch (e) {
       ultimo = e;

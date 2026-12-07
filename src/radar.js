@@ -37,7 +37,10 @@ export async function coletar() {
               }
             });
           }
-        } catch (e) { erros.push(`modalidade ${modalidade}${uf ? ' ' + uf : ''}: ${e.message}`); }
+        } catch (e) {
+          const msg = `modalidade ${modalidade}${uf ? ' ' + uf : ''}: ${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : ''}`;
+          erros.push(msg); log('[radar] erro', msg);
+        }
       }
     }
     if (cfg.pncp.buscarItens) {
