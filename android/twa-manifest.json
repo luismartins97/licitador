@@ -1,0 +1,67 @@
+{
+  "packageId": "br.com.licitador.app",
+  "host": "app.licitador.com.br",
+  "name": "Licitador",
+  "launcherName": "Licitador",
+  "display": "standalone",
+  "themeColor": "#0B0F0D",
+  "themeColorDark": "#0B0F0D",
+  "navigationColor": "#0B0F0D",
+  "navigationColorDark": "#0B0F0D",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/?origem=android",
+  "iconUrl": "https://app.licitador.com.br/icones/icone-512.png",
+  "maskableIconUrl": "https://app.licitador.com.br/icones/maskable-512.png",
+  "monochromeIconUrl": "https://app.licitador.com.br/icones/monocromatico-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./chave-upload.jks",
+    "alias": "licitador"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Oportunidades",
+      "shortName": "Oportunidades",
+      "url": "https://app.licitador.com.br/#oportunidades",
+      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+    },
+    {
+      "name": "Certidões",
+      "shortName": "Certidões",
+      "url": "https://app.licitador.com.br/#certidoes",
+      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+    },
+    {
+      "name": "Licitações de hoje",
+      "shortName": "Hoje",
+      "url": "https://app.licitador.com.br/hoje",
+      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-core 1.28.1 (Licitador)",
+  "webManifestUrl": "https://app.licitador.com.br/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://app.licitador.com.br/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

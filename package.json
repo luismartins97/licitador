@@ -1,0 +1,21 @@
+{
+  "name": "licitador",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Licitador: radar do PNCP, alertas, certidões e montagem de propostas para licitantes",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --no-warnings src/index.js",
+    "test": "node --no-warnings test/e2e.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "nodemailer": "^10.6.4",
+    "sharp": "^0.35.6",
+    "unpdf": "^3.0.0",
+    "web-push": "^4.0.0"
+  }
+}

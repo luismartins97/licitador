@@ -1,0 +1,8 @@
+
+/chave-upload.jks
+*.jks
+*.keystore
+/app/build/
+/build/
+/.gradle/
+local.properties

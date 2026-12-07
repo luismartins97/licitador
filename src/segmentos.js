@@ -1,0 +1,19 @@
+// Segmentos prontos para o licitante escolher. "*" no fim casa com qualquer terminação (asfalt* → asfalto, asfáltico).
+export const SEGMENTOS = {
+  'material-escolar': { nome: 'Material escolar', termos: ['material escolar', 'materiais escolares', 'kit escolar', 'kits escolares', 'kit pedagógico', 'material pedagógico', 'materiais pedagógicos', 'caderno*', 'lápis', 'lápis de cor', 'giz de cera', 'caneta*', 'borracha*', 'apontador*', 'mochila*', 'estojo*', 'papelaria', 'cola branca', 'massa de modelar', 'tesoura escolar'] },
+  'material-expediente': { nome: 'Material de expediente e escritório', termos: ['material de expediente', 'materiais de expediente', 'material de escritório', 'papel a4', 'papel sulfite', 'resma*', 'toner*', 'cartucho*', 'grampeador*', 'envelope*', 'pasta suspensa'] },
+  'pavimentacao': { nome: 'Pavimentação e asfalto', termos: ['pavimentação', 'recapeamento', 'CBUQ', 'asfalt*', 'tapa-buraco', 'operação tapa-buraco', 'fresagem', 'micro revestimento', 'microrrevestimento', 'lama asfáltica', 'meio fio', 'sarjeta*', 'pavimento*', 'bloquete*', 'paver', 'drenagem pluvial'] },
+  'construcao-civil': { nome: 'Obras e reformas', termos: ['obra*', 'reforma*', 'construção', 'ampliação', 'edificação', 'serviços de engenharia', 'engenharia civil', 'manutenção predial'], excluir: ['mão de obra terceirizada'] },
+  'alimentos': { nome: 'Alimentos e merenda', termos: ['gênero alimentício', 'gêneros alimentícios', 'alimentação escolar', 'merenda*', 'hortifrut*', 'carne*', 'frango', 'leite', 'cesta basica', 'cestas basicas', 'refeiç*', 'lanche*', 'agricultura familiar'] },
+  'limpeza': { nome: 'Limpeza e higiene', termos: ['material de limpeza', 'materiais de limpeza', 'produtos de limpeza', 'higiene', 'higienização', 'saneante*', 'detergente*', 'desinfetante*', 'papel higiênico', 'papel toalha', 'serviço de limpeza', 'serviços de limpeza', 'limpeza e conservação', 'conservação e limpeza'] },
+  'informatica': { nome: 'Informática e tecnologia', termos: ['informática', 'computador*', 'notebook*', 'microcomputador*', 'impressora*', 'outsourcing de impressão', 'software*', 'licença* de uso', 'tecnologia da informação', 'servidor* de rede', 'switch*', 'nobreak*', 'monitor*', 'tablet*'] },
+  'saude': { nome: 'Saúde, medicamentos e hospitalar', termos: ['medicamento*', 'farmac*', 'material médico', 'materiais médicos', 'material hospitalar', 'materiais hospitalares', 'insumos hospitalares', 'odontológ*', 'equipamento* hospitalar*', 'equipamento* médico*', 'luva* de procedimento', 'seringa*', 'curativo*'] },
+  'uniformes': { nome: 'Uniformes, EPI e vestuário', termos: ['uniforme*', 'fardamento*', 'vestuário', 'camiseta*', 'calçado*', 'bota*', 'EPI', 'equipamento* de proteção individual'] },
+  'combustiveis': { nome: 'Combustíveis e lubrificantes', termos: ['combustíve*', 'gasolina', 'óleo diesel', 'diesel', 'etanol', 'lubrificante*', 'arla'] },
+  'veiculos': { nome: 'Veículos, transporte e locação', termos: ['transporte escolar', 'locação de veículo*', 'veícul*', 'ônibus', 'micro-ônibus', 'ambulância*', 'caminhã*', 'peças automotivas', 'manutenção de veícul*', 'pneu*'] },
+  'moveis': { nome: 'Móveis e equipamentos', termos: ['mobiliário', 'móveis', 'cadeira*', 'mesa*', 'armário*', 'estante*', 'ar condicionado', 'condicionador* de ar', 'eletrodoméstico*', 'bebedouro*'] },
+  'grafica': { nome: 'Gráfica, eventos e comunicação', termos: ['serviço* gráfico*', 'gráfica', 'impressos', 'banner*', 'material gráfico', 'publicidade', 'eventos', 'sonorização', 'palco*', 'tenda*'] },
+  'seguranca': { nome: 'Vigilância e segurança', termos: ['vigilância', 'segurança patrimonial', 'monitoramento eletrônico', 'CFTV', 'câmeras de segurança', 'alarme*'] },
+};
+
+export const listaSegmentos = () => Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome, exemplos: s.termos.slice(0, 6).map(t => t.replace('*', '')) }));

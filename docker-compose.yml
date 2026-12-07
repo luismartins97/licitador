@@ -1,0 +1,23 @@
+# Para servidor próprio (VPS): sobe o Licitador e o Caddy, que cuida do HTTPS sozinho.
+# 1) aponte o domínio para o IP do servidor  2) preencha o .env  3) docker compose up -d
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - dados:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMINIO: ${DOMINIO}
+      DOMINIO_ASSINAR: ${DOMINIO_ASSINAR:-assinar.localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+    depends_on: [app]
+volumes:
+  dados:
+  caddy_dados:

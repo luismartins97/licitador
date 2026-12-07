@@ -1,0 +1,237 @@
+// Teste de ponta a ponta com serviços simulados. Uso: npm test
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const MOCK = 4010, APP = 3999;
+const m = `http://localhost:${MOCK}`;
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'licita-'));
+Object.assign(process.env, {
+  DATA_DIR: dir, APP_URL: `http://localhost:${APP}`, AGENDADOR: '0', SMTP_HOST: 'log',
+  PNCP_CONSULTA_URL: `${m}/pncp/consulta`, PNCP_API_URL: `${m}/pncp/api`, PNCP_PAUSA_MS: '0', RADAR_MODALIDADES: '6,8,4',
+  GRAPH_BASE_URL: `${m}/graph`, WHATSAPP_TOKEN: 'wa-tok', WHATSAPP_PHONE_ID: '111',
+  TWILIO_BASE_URL: `${m}/twilio`, TWILIO_SID: 'AC1', TWILIO_TOKEN: 'tw', TWILIO_FROM: '+15550001111',
+  INSTAGRAM_USER_ID: '178', INSTAGRAM_TOKEN: 'ig-tok', INSTAGRAM_SEGMENTOS: 'material-escolar',
+  INFOSIMPLES_URL: `${m}/infosimples`, INFOSIMPLES_TOKEN: 'tok-teste',
+  SERPRO_TOKEN_URL: `${m}/serpro/token`, SERPRO_CND_URL: `${m}/serpro/cnd`, SERPRO_CONSUMER_KEY: 'k', SERPRO_CONSUMER_SECRET: 's',
+  ANTHROPIC_BASE_URL: `${m}/anthropic`, ANTHROPIC_API_KEY: 'sk-teste',
+  ASAAS_URL: `${m}/asaas/v3`, ASAAS_API_KEY: 'asaas-teste', ASAAS_WEBHOOK_TOKEN: 'token-do-webhook-com-mais-de-32-caracteres',
+  ANDROID_PACOTE: 'br.com.licitador.app', ANDROID_SHA256: 'AA:BB:CC', EMPRESA_NOME: 'Licitador Tecnologia Ltda', CONTATO_EMAIL: 'contato@licitador.com.br',
+});
+
+const { iniciarMock, registro } = await import('./mock-servicos.js');
+const mock = await iniciarMock(MOCK);
+const { criarApp } = await import('../src/server.js');
+const { coletar, cruzarNovas } = await import('../src/radar.js');
+const { enviarAlertas } = await import('../src/notify/alertas.js');
+const { rotinaDiaria } = await import('../src/certidoes/index.js');
+const { publicarDoDia } = await import('../src/notify/instagram.js');
+const { q } = await import('../src/db.js');
+const servidor = await new Promise(ok => { const s = criarApp().listen(APP, () => ok(s)); });
+
+function cliente() {
+  let cookie = '';
+  return async (metodo, rota, corpo, tipo = 'application/json') => {
+    const r = await fetch(`http://localhost:${APP}${rota}`, {
+      method: metodo, headers: { cookie, ...(corpo !== undefined ? { 'content-type': tipo } : {}) },
+      body: corpo === undefined ? undefined : (tipo === 'application/json' ? JSON.stringify(corpo) : corpo),
+    });
+    const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
+    const ct = r.headers.get('content-type') || '';
+    return { status: r.status, corpo: ct.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()), ct };
+  };
+}
+const fx = n => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', n));
+const passo = t => console.log('✔', t);
+
+try {
+  const A = cliente(), B = cliente();
+  let r = await A('POST', '/api/auth/cadastro', { nome: 'Ana', email: 'ana@papelaria.com.br', senha: 'senha-forte-1', razao: 'Papelaria Exemplo Ltda' });
+  assert.equal(r.status, 200);
+  r = await A('GET', '/api/eu'); assert.equal(r.corpo.usuario.admin, true); assert.equal(r.corpo.canais.whatsapp, true);
+  passo('cadastro e login (primeiro usuário vira administrador)');
+  r = await B('POST', '/api/auth/cadastro', { nome: 'Bruno', email: 'bruno@asfalto.com.br', senha: 'senha-forte-2', razao: 'Pavimenta Oeste Ltda' });
+  r = await B('POST', '/api/auth/entrar', { email: 'bruno@asfalto.com.br', senha: 'errada' }); assert.equal(r.status, 401);
+  r = await B('POST', '/api/auth/entrar', { email: 'bruno@asfalto.com.br', senha: 'senha-forte-2' }); assert.equal(r.status, 200);
+  r = await B('GET', '/api/admin/status'); assert.equal(r.status, 403);
+  passo('segunda empresa, senha errada recusada, painel restrito a admin');
+
+  r = await A('PUT', '/api/interesses', { segmentos: ['material-escolar'], palavras: ['papel a4'], excluir: ['notebook'], ufs: ['SP', 'MG'], frequencia: 'imediato', canais: { email: { ativo: true }, whatsapp: { ativo: true, numero: '(18) 99100-0000' }, sms: { ativo: true, numero: '18991000000' } } });
+  assert.equal(r.status, 200);
+  r = await B('PUT', '/api/interesses', { segmentos: ['pavimentacao'], frequencia: 'diario', canais: { email: { ativo: true } } });
+  passo('interesses salvos (material escolar em SP/MG com alerta imediato; pavimentação com resumo diário)');
+
+  const col = await coletar();
+  assert.ok(col.novas >= 200, 'coletou ' + col.novas); assert.equal(col.erros.length, 0, col.erros.join(';'));
+  assert.ok(registro.pncp >= 3);
+  const itensOk = q('SELECT COUNT(*) n FROM oportunidades WHERE itens_ok=1').get().n; assert.ok(itensOk > 100);
+  const n = cruzarNovas(col.novosIds); assert.ok(n > 0);
+  passo(`radar coletou ${col.novas} oportunidades, ${itensOk} com itens, ${n} combinações`);
+
+  const mA = q("SELECT o.uf, o.objeto, m.termos FROM matches m JOIN oportunidades o ON o.id=m.oportunidade_id WHERE m.empresa_id=1").all();
+  assert.ok(mA.length > 0 && mA.every(x => ['SP', 'MG'].includes(x.uf)));
+  assert.ok(mA.every(x => !/notebook/i.test(x.objeto)));
+  assert.ok(mA.some(x => /material escolar/i.test(x.objeto)));
+  assert.ok(mA.some(x => /manuten/i.test(x.objeto)), 'deveria achar pelo item "Caderno de protocolo"');
+  const mB = q("SELECT o.objeto FROM matches m JOIN oportunidades o ON o.id=m.oportunidade_id WHERE m.empresa_id=2").all();
+  assert.ok(mB.length > 0 && mB.every(x => /recapeamento/i.test(x.objeto)));
+  passo(`cruzamento: ${mA.length} para a papelaria (só SP/MG, sem notebook, inclusive por item), ${mB.length} para a pavimentadora`);
+
+  const envImediato = await enviarAlertas('imediato'); assert.equal(envImediato, 1);
+  const env = q('SELECT canal, status, erro FROM envios WHERE empresa_id=1').all();
+  for (const c of ['email', 'whatsapp', 'sms']) assert.ok(env.some(e => e.canal === c && e.status === 'ok'), `${c}: ${JSON.stringify(env)}`);
+  assert.equal(registro.whatsapp[0].template.name, 'alerta_oportunidade'); assert.equal(registro.whatsapp[0].to, '5518991000000');
+  assert.equal(registro.whatsapp[0].template.components[0].parameters.length, 4);
+  assert.match(registro.sms[0].Body, /oportunidade/); assert.equal(registro.sms[0].To, '+5518991000000');
+  assert.equal(await enviarAlertas('imediato'), 0, 'não pode repetir');
+  assert.equal(await enviarAlertas('diario'), 1, 'resumo da pavimentadora');
+  passo('alertas imediatos por e-mail, WhatsApp e SMS; sem repetição; resumo diário');
+
+  r = await A('GET', '/api/oportunidades?filtro=meus&ordem=relevancia'); assert.ok(r.corpo.total === mA.length); assert.ok(r.corpo.itens[0].termos.length);
+  r = await A('GET', '/api/oportunidades?filtro=todas&q=uniformes'); assert.ok(r.corpo.total > 0 && r.corpo.itens.every(i => /uniforme/i.test(i.objeto)));
+  const op = r.corpo.itens[0];
+  r = await A('GET', `/api/oportunidades/${encodeURIComponent(op.id)}`); assert.ok(r.corpo.itens.length); assert.equal(r.corpo.arquivos[0].titulo, 'Edital');
+  r = await A('GET', `/api/oportunidades/${encodeURIComponent(op.id)}/arquivos/1`); assert.ok(r.ct.includes('pdf') && r.corpo.length > 400000);
+  r = await A('POST', `/api/oportunidades/${encodeURIComponent(op.id)}/favorito`, { valor: true }); assert.equal(r.status, 200);
+  r = await A('GET', '/api/oportunidades?filtro=favoritos'); assert.equal(r.corpo.total, 1);
+  passo('lista, busca, detalhe com itens e documentos, download do edital, favoritos');
+
+  r = await A('POST', `/api/oportunidades/${encodeURIComponent(op.id)}/ler`); assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal(r.corpo.numero, 'CE 020/2026');
+  assert.ok(registro.ia[0].temDoc); assert.equal(registro.ia[0].modelo, 'claude-sonnet-5-5');
+  r = await A('POST', '/api/editais/ler', fx('edital-penapolis.pdf'), 'application/pdf'); assert.equal(r.corpo.declaracoes.length, 1);
+  passo('leitura do edital com IA, a partir do PNCP e por upload');
+
+  r = await A('POST', '/api/certidoes/cnd_federal/emitir'); assert.equal(r.status, 400); assert.match(r.corpo.erro, /CNPJ/);
+  const eu = (await A('GET', '/api/eu')).corpo;
+  await A('PUT', '/api/empresa', { perfil: { ...eu.perfil, cnpj: '11.222.333/0001-81', uf: 'SP', cidade: 'Araçatuba' } });
+  r = await A('POST', '/api/certidoes/cnd_federal/emitir'); assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal(r.corpo.validade, '2027-05-19'); assert.equal(r.corpo.origem, 'api:serpro');
+  assert.equal(registro.serpro.length, 2); assert.equal(registro.serpro[1].Chave, 'CH-1'); assert.equal(registro.serpro[0].ContribuinteConsulta, '11222333000181');
+  r = await A('POST', '/api/certidoes/cndt/emitir'); assert.equal(r.corpo.origem, 'api:infosimples'); assert.equal(registro.infosimples[0].rota, 'tribunal/tst/cndt'); assert.equal(registro.infosimples[0].corpo.cnpj, '11222333000181');
+  r = await A('POST', '/api/certidoes/enviar', fx('cndt.pdf'), 'application/pdf'); assert.equal(r.corpo.lido.tipo, 'cndt'); assert.equal(r.corpo.certidao.validade, '2027-05-19'); assert.equal(r.corpo.lido.situacao, 'negativa');
+  r = await A('POST', '/api/certidoes/enviar', fx('fgts_quase.pdf'), 'application/pdf'); assert.equal(r.corpo.lido.tipo, 'fgts'); assert.equal(r.corpo.certidao.validade, '2026-11-24');
+  r = await A('GET', '/api/certidoes'); const fg = r.corpo.itens.find(i => i.tipo === 'fgts'); assert.equal(fg.atual.validade, '2026-11-24'); assert.ok(fg.automatico);
+  r = await A('GET', `/api/certidoes/${fg.atual.id}/pdf`); assert.ok(r.corpo.slice(0, 5).toString() === '%PDF-');
+  r = await B('GET', `/api/certidoes/${fg.atual.id}/pdf`); assert.equal(r.status, 404, 'outra empresa não acessa');
+  passo('certidões: Serpro (com reprocessamento), Infosimples, leitura de PDF enviado, isolamento entre empresas');
+
+  const rot = await rotinaDiaria(); assert.ok(rot.avisos >= 1);
+  const avisoEnviado = q("SELECT COUNT(*) n FROM envios WHERE tipo='certidao' AND status='ok'").get().n; assert.ok(avisoEnviado >= 1);
+  const rot2 = await rotinaDiaria(); assert.equal(rot2.avisos, 0, 'não repete aviso');
+  await A('PUT', '/api/certidoes/config', { renovar: { fgts: true } });
+  const rot3 = await rotinaDiaria(); assert.equal(rot3.renovadas, 1);
+  passo('rotina de vencimento: avisa uma vez e renova automaticamente quando ligado');
+
+  const ig = await publicarDoDia({ forcar: true }); assert.equal(ig.publicado, 'midia-123');
+  const media = registro.instagram.find(x => x.etapa === 'media'); assert.ok(media.jpeg && media.imagemBytes > 20000); assert.match(media.caption, /Oportunidades do dia/);
+  r = await A('GET', '/api/admin/instagram/previa'); assert.ok(r.ct.includes('jpeg'));
+  fs.writeFileSync(path.join(dir, 'previa.jpg'), r.corpo);
+  passo('Instagram: arte gerada, baixada pela URL pública e publicada');
+
+  r = await A('GET', '/api/admin/status'); assert.ok(r.corpo.totais.abertas >= 200);
+  r = await A('GET', '/'); assert.equal(r.status, 200);
+
+  /* ---------- 0.2: link das oportunidades, push, planos, cobrança, Play Store ---------- */
+  const { rotinaAvisosPlano } = await import('../src/pagamentos.js');
+  const opPub = q("SELECT * FROM oportunidades WHERE objeto LIKE '%material escolar%' AND uf='SP' LIMIT 1").get();
+  const slug = `${opPub.cnpj}-${opPub.ano}-${opPub.seq}`;
+  const anon = cliente();
+  r = await anon('GET', `/o/${slug}`); let pag = r.corpo.toString();
+  assert.equal(r.status, 200); assert.ok(pag.includes('og:image') && pag.includes(`/og/${slug}.jpg`));
+  assert.ok(pag.includes('seg=material-escolar') && pag.includes('uf=SP'), 'convite com o segmento e o estado da oportunidade');
+  assert.ok(pag.includes('wa.me/?text=') && pag.includes('não é órgão público'));
+  r = await anon('GET', `/og/${slug}.jpg`); assert.ok(r.ct.includes('jpeg') && r.corpo[0] === 0xff && r.corpo.length > 15000);
+  fs.writeFileSync(path.join(dir, 'og.jpg'), r.corpo);
+  r = await anon('GET', '/o/123-abc'); assert.equal(r.status, 404);
+  r = await anon('GET', '/hoje?seg=material-escolar&uf=SP'); pag = r.corpo.toString(); assert.ok(pag.includes('/o/') && pag.includes('Material escolar'));
+  for (const u of ['/privacidade', '/termos', '/excluir-conta']) { r = await anon('GET', u); assert.equal(r.status, 200); assert.match(r.corpo.toString(), /Licitador Tecnologia Ltda|Excluir/); }
+  r = await anon('GET', '/.well-known/assetlinks.json'); assert.equal(r.corpo[0].target.package_name, 'br.com.licitador.app'); assert.deepEqual(r.corpo[0].target.sha256_cert_fingerprints, ['AA:BB:CC']);
+  r = await anon('GET', '/sitemap.xml'); assert.ok(r.corpo.toString().includes('/o/'));
+  r = await anon('GET', '/manifest.webmanifest'); assert.equal(r.corpo.short_name, 'Licitador'); assert.match(r.ct, /manifest/);
+  r = await anon('GET', '/sw.js'); assert.equal(r.status, 200);
+  const waComLink = registro.whatsapp.find(w => /\/o\/|#oportunidades/.test(w.template.components[0].parameters[3].text)); assert.ok(waComLink);
+  passo('página pública da oportunidade (prévia para WhatsApp, convite com segmento), /hoje, páginas legais, assetlinks, PWA');
+
+  const C = cliente();
+  r = await C('POST', '/api/auth/cadastro', { nome: 'Carla', email: 'carla@merenda.com.br', senha: 'senha-forte-3', razao: 'Merenda Boa Ltda', segmentos: ['alimentos', 'invalido'], ufs: ['sp'], origem: 'o' });
+  assert.equal(r.status, 200);
+  r = await C('GET', '/api/eu'); assert.deepEqual(r.corpo.interesses.segmentos, ['alimentos']); assert.deepEqual(r.corpo.interesses.ufs, ['SP']);
+  assert.equal(r.corpo.acesso.status, 'teste'); assert.equal(r.corpo.acesso.diasRestantes, 14);
+  r = await C('GET', '/api/oportunidades?filtro=meus'); assert.ok(r.corpo.total > 0, 'já chega com oportunidades do segmento');
+  passo('cadastro pelo convite: segmento e estado já aplicados, teste grátis de 14 dias, oportunidades na hora');
+
+  // Notificação push com chaves reais (criptografia de verdade), entregue ao serviço simulado
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys();
+  const inscricao = (id) => ({ endpoint: `${m}/push/${id}`, keys: { p256dh: ecdh.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } });
+  r = await C('GET', '/api/push/chave'); assert.ok(r.corpo.chave.length > 80);
+  r = await C('POST', '/api/push/inscrever', { inscricao: inscricao('carla-cel') }); assert.equal(r.corpo.aparelhos, 1);
+  r = await C('POST', '/api/push/inscrever', { inscricao: inscricao('saiu') }); assert.equal(r.corpo.aparelhos, 2);
+  r = await C('POST', '/api/alertas/teste', { canal: 'push' }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  assert.equal(registro.push.length, 1); assert.ok(registro.push[0].vapid); assert.equal(registro.push[0].codificacao, 'aes128gcm');
+  assert.equal(q('SELECT COUNT(*) n FROM push_inscricoes WHERE empresa_id=3').get().n, 1, 'aparelho que saiu (410) é apagado');
+  await C('PUT', '/api/interesses', { segmentos: ['alimentos'], ufs: ['SP'], frequencia: 'imediato', canais: { email: { ativo: true }, push: { ativo: true } } });
+  q('UPDATE matches SET enviado=0 WHERE empresa_id=3');
+  assert.equal(await enviarAlertas('imediato'), 1);
+  assert.ok(q("SELECT 1 FROM envios WHERE empresa_id=3 AND canal='push' AND status='ok'").get());
+  passo('notificação no celular: inscrição, teste, alerta de oportunidade e limpeza de aparelho desinstalado');
+
+  // Teste grátis acaba: bloqueia, não manda alerta; assinatura pelo Asaas libera
+  q("UPDATE empresas SET teste_ate=? WHERE id=2").run(new Date(Date.now() - 3600e3).toISOString());
+  r = await B('GET', '/api/oportunidades'); assert.equal(r.status, 402);
+  q('UPDATE matches SET enviado=0 WHERE empresa_id=2');
+  assert.equal(await enviarAlertas('diario'), 0, 'sem plano, sem alerta');
+  r = await B('POST', '/api/plano/assinar', { plano: 'profissional', ciclo: 'mensal', cnpj: '11.111.111/1111-11', razao: 'Pavimenta' }); assert.equal(r.status, 400, 'CNPJ inválido');
+  r = await B('POST', '/api/plano/assinar', { plano: 'profissional', ciclo: 'mensal', cnpj: '11.222.333/0001-81', razao: 'Pavimenta Oeste Ltda' });
+  assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.match(r.corpo.url, /asaas\.com\/i\/sub_1/);
+  const sub = registro.asaas.find(x => x.op === 'assinatura'); assert.equal(sub.value, 149); assert.equal(sub.billingType, 'UNDEFINED'); assert.equal(sub.cycle, 'MONTHLY');
+  assert.equal(registro.asaas.find(x => x.op === 'cliente').cpfCnpj, '11222333000181');
+  r = await B('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'aguardando'); assert.match(r.corpo.fatura.fatura_url, /sub_1/);
+  const webhook = (corpo, token = 'token-do-webhook-com-mais-de-32-caracteres') => fetch(`http://localhost:${APP}/api/pagamentos/asaas`, { method: 'POST', headers: { 'content-type': 'application/json', 'asaas-access-token': token }, body: JSON.stringify(corpo) });
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const evento = { id: 'evt_1', event: 'PAYMENT_RECEIVED', payment: { id: 'pay_sub_1', subscription: 'sub_1', customer: 'cus_000001', value: 149, status: 'RECEIVED', billingType: 'PIX', dueDate: hoje, paymentDate: hoje } };
+  assert.equal((await webhook(evento, 'errado')).status, 401);
+  assert.equal((await webhook(evento)).status, 200);
+  assert.equal((await (await webhook(evento)).json()).repetido, true);
+  r = await B('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'ativo'); assert.equal(r.corpo.acesso.plano, 'profissional');
+  assert.ok(Date.parse(r.corpo.acesso.pagoAte) > Date.now() + 27 * 86400e3); assert.equal(r.corpo.historico[0].status, 'RECEIVED');
+  r = await B('GET', '/api/oportunidades'); assert.equal(r.status, 200);
+  r = await A('GET', '/api/admin/status'); assert.equal(r.corpo.negocio.pagantes, 1); assert.equal(r.corpo.negocio.mrr, 149); assert.equal(r.corpo.negocio.ticketMedio, 149);
+  passo('fim do teste bloqueia e pausa alertas; assinatura Asaas (Pix/boleto/cartão), webhook autenticado e sem repetição, plano liberado, MRR no painel');
+
+  await webhook({ id: 'evt_2', event: 'PAYMENT_OVERDUE', payment: { ...evento.payment, id: 'pay_2', status: 'OVERDUE' } });
+  r = await B('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'atrasado'); assert.ok(r.corpo.acesso.ativo, 'carência mantém o acesso');
+  r = await B('POST', '/api/plano/cancelar'); assert.equal(r.status, 200); assert.ok(registro.asaas.some(x => x.op === 'cancelar' && x.id === 'sub_1'));
+  r = await B('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'cancelado'); assert.ok(r.corpo.acesso.ativo);
+  passo('atraso com carência; cancelamento mantém o acesso até o fim do período pago');
+
+  // Limites do plano: leituras por IA no teste (3) e segmentos no Essencial (3)
+  for (let i = 0; i < 3; i++) { r = await C('POST', '/api/editais/ler', { texto: 'edital '.repeat(200) }); assert.equal(r.status, 200, JSON.stringify(r.corpo)); }
+  r = await C('POST', '/api/editais/ler', { texto: 'edital '.repeat(200) }); assert.equal(r.status, 402); assert.match(r.corpo.erro, /3 leituras/);
+  r = await A('POST', '/api/admin/plano', { email: 'carla@merenda.com.br', plano: 'essencial', dias: 30 }); assert.equal(r.status, 200);
+  r = await C('PUT', '/api/interesses', { segmentos: ['alimentos', 'limpeza', 'uniformes', 'moveis'] }); assert.equal(r.status, 402);
+  r = await C('POST', '/api/certidoes/fgts/emitir'); assert.equal(r.status, 402);
+  r = await C('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'cortesia'); assert.equal(r.corpo.acesso.plano, 'essencial');
+  passo('limites: 3 leituras por IA no teste, 3 segmentos e sem certidão automática no Essencial, cortesia pelo painel');
+
+  // Avisos do fim do teste por e-mail (fora do app)
+  const D = cliente();
+  await D('POST', '/api/auth/cadastro', { nome: 'Davi', email: 'davi@limpeza.com.br', senha: 'senha-forte-4', razao: 'Limpa Tudo' });
+  const em3 = new Date(Date.now() + 3 * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  q("UPDATE empresas SET teste_ate=? WHERE id=4").run(new Date(`${em3}T23:59:59-03:00`).toISOString());
+  assert.equal(await rotinaAvisosPlano(), 1); assert.equal(await rotinaAvisosPlano(), 0, 'não repete');
+  passo('aviso de fim do teste por e-mail, uma vez');
+
+  // Excluir conta (exigência da Play Store)
+  r = await D('POST', '/api/conta/excluir', { senha: 'errada' }); assert.equal(r.status, 401);
+  r = await D('POST', '/api/conta/excluir', { senha: 'senha-forte-4' }); assert.equal(r.status, 200);
+  r = await D('GET', '/api/eu'); assert.equal(r.status, 401);
+  assert.equal(q("SELECT COUNT(*) n FROM usuarios WHERE email='davi@limpeza.com.br'").get().n, 0);
+  assert.equal(q('SELECT COUNT(*) n FROM empresas WHERE id=4').get().n, 0);
+  passo('exclusão de conta com confirmação de senha apaga usuário, empresa e dados');
+  console.log('\nTodos os testes passaram. Prévia do Instagram:', path.join(dir, 'previa.jpg'));
+} finally {
+  servidor.close(); mock.close();
+}
+process.exit(0);

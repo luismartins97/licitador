@@ -1,0 +1,51 @@
+# Gera o pacote do app Android (.aab) para enviar à Play Store.
+# Como usar: aba Actions > "App Android (Play Store)" > Run workflow. O arquivo sai em "Artifacts" no fim da execução.
+# Antes, cadastre em Settings > Secrets and variables > Actions:
+#   Secrets:   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD (veja o LEIA-ME da chave)
+#   Variables: DOMINIO (ex.: app.licitador.com.br) e ANDROID_PACOTE (ex.: br.com.licitador.app)
+name: App Android (Play Store)
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão que aparece na loja (ex.: 1.0.0, 1.0.1)'
+        required: true
+        default: '1.0.0'
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Conferir configuração
+        run: |
+          test -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" || { echo "Falta o secret ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "${{ vars.DOMINIO }}" || { echo "Falta a variável DOMINIO (ex.: app.licitador.com.br)"; exit 1; }
+      - name: Chave de upload
+        run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/chave-upload.jks"
+      - name: Gerar o .aab assinado
+        env:
+          DOMINIO: ${{ vars.DOMINIO }}
+          ANDROID_PACOTE: ${{ vars.ANDROID_PACOTE || 'br.com.licitador.app' }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ inputs.versao }}
+          KEYSTORE_FILE: ${{ runner.temp }}/chave-upload.jks
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: licitador
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/licitador-${{ inputs.versao }}-${{ github.run_number }}.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licitador-android-${{ inputs.versao }}
+          path: android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-modo="servidor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licitador: licitações e editais</title>
+<meta name="description" content="Licitações do PNCP no seu celular, com certidões em dia e a proposta pronta.">
+<meta name="theme-color" content="#0b0f0d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icones/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icones/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:600;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Schibsted Grotesk";font-weight:800;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-800-normal.woff2) format("woff2")}
+/* VOICE: ferramenta de trabalho, direta, sem enfeite; fala como um orçamentista experiente.
+   IDEA: a caixa de remédio / etiqueta técnica — blocos retangulares que separam dado, ação e alerta.
+   PICTURE: o próprio montador: desconto à esquerda, valor global resultante grande num bloco verde.
+   COLOUR and TYPE: branco, esmeralda #00a86b dominante, rosa #ffd6e0 para alertas, preto; Schibsted Grotesk.
+   LAYOUT: faixa do edital, abas, e cada tela cortada em dois ou três retângulos que fecham juntos. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f4ee);--mut:light-dark(#4a5550,#9fb5aa);
+--em:#00a86b;--emd:light-dark(#007a4e,#2fd394);--emink:#ffffff;
+--pk:light-dark(#ffd6e0,#3b1a25);--pkink:light-dark(#6d0f2c,#ffc9d6);
+--ln:light-dark(#0b0f0d,#e8f4ee);--hair:light-dark(#0b0f0d26,#e8f4ee2e);--soft:light-dark(#f2f7f4,#0a241a);
+--paper:#ffffff;--paperink:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4.2vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,30px);font-weight:800}
+h3{font-size:17px;font-weight:800}
+a{color:var(--emd)}
+p{margin:.4em 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.top{background:var(--ink);color:var(--bg)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px;flex-wrap:wrap}
+.mark{width:26px;height:26px;border-radius:6px;background:var(--em);display:grid;place-items:center;flex:none}
+.brand{font-weight:800;font-size:17px}
+.brand small{font-weight:400;opacity:.7;margin-left:6px;font-size:13px}
+.save{margin-left:auto;font-size:13px;opacity:.85}
+.band{background:var(--em);color:var(--emink)}
+.band .wrap{padding-block:clamp(20px,3vw,36px);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:end}
+.band .org{font-size:14px;opacity:.9;margin-bottom:6px}
+.band .obj{font-size:16px;opacity:.95;margin-top:10px;max-width:68ch}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid currentColor;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.band .stat{border:2px solid #fff;padding:14px 16px}
+.band .stat b{display:block;font-size:clamp(24px,3vw,34px);font-weight:800;white-space:nowrap}
+.band .stat span{font-size:13px}
+.tabs{border-bottom:2px solid var(--ln);background:var(--bg);position:sticky;top:0;z-index:5}
+.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;padding:12px 14px;min-height:44px;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs a[aria-current=page]{border-color:var(--em);color:var(--ink)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+main.wrap{padding-top:28px;padding-bottom:60px}
+.view{display:none}.view.on{display:block}
+.box{border:2px solid var(--ln);display:grid}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.cols>*{padding:clamp(16px,2.4vw,28px)}
+.cols>*+*{border-left:2px solid var(--ln)}
+.green{background:var(--em);color:var(--emink)}
+.green .k{color:#e9fff5}
+.pink{background:var(--pk);color:var(--pkink)}
+.k{font-size:13px;color:var(--mut)}
+.big{font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1.02;white-space:nowrap;letter-spacing:-.01em}
+.ext{font-size:14px;margin-top:6px;opacity:.95}
+.rows{margin-top:16px;border-top:1.5px solid currentColor}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff55;font-size:15px}
+.rows div b{white-space:nowrap}
+.dctl{display:flex;align-items:stretch;gap:8px;margin:10px 0 6px}
+.dctl input{font-family:inherit;font-weight:800;font-size:clamp(34px,5vw,48px);line-height:1;width:100%;text-align:right;border:2px solid var(--ln);background:var(--bg);color:var(--ink);padding:8px 10px}
+.dctl .pct{font-size:34px;font-weight:800;align-self:center}
+.step{display:flex;flex-direction:column;gap:6px}
+.step button{width:56px;flex:1}
+input[type=range]{width:100%;accent-color:var(--em);height:32px}
+button,.btn{font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;min-height:44px;padding:10px 16px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.pri,.btn.pri{background:var(--ink);color:var(--bg)}
+button.em{background:var(--em);border-color:var(--em);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.meter{position:relative;height:40px;margin:22px 0 8px;border:2px solid var(--ln);background:linear-gradient(90deg,var(--pk) 0 16.66%,light-dark(#fff3d6,#2e2a12) 16.66% 50%,var(--soft) 50%)}
+.meter i{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
+.meter .tag{position:absolute;top:-21px;font-size:12px;transform:translateX(-50%);white-space:nowrap;color:var(--mut)}
+.meter .me{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:var(--em);border:3px solid var(--ink);transform:translate(-50%,-50%);transition:left .25s}
+.meter-l{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+.alerts{padding:clamp(14px,2vw,22px);border-top:2px solid var(--ln)}
+.alerts ul{margin:8px 0 0;padding-left:20px}
+.alerts li{margin:6px 0}
+.sec{margin-top:28px}
+.sec>h2{margin-bottom:12px}
+.sub{color:var(--mut);font-size:15px;margin:-4px 0 14px;max-width:75ch}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.grid2>*{padding:18px;border:2px solid var(--ln);margin:-1px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--mut);border-bottom:2px solid var(--ln);white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.g td{font-weight:800;background:var(--soft)}
+tr.t td{font-weight:800;border-top:2px solid var(--ln)}
+.scroll{overflow-x:auto}
+.crono td:nth-child(2){min-width:230px}
+.seg{display:inline-flex;border:2px solid var(--ln);margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:0;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;border-bottom:2px solid var(--ln);margin-top:10px}
+.bars div{flex:1;background:var(--em);position:relative;min-height:2px}
+.bars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--mut);padding-bottom:2px}
+.barsx{display:flex;gap:6px;font-size:12px;color:var(--mut)}.barsx span{flex:1;text-align:center}
+form,.form{display:grid;gap:0}
+fieldset{border:2px solid var(--ln);margin:0 0 -2px;padding:16px 18px 20px}
+legend{font-weight:800;padding:0 6px;font-size:17px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 16px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut);align-content:end}
+label.w2{grid-column:span 2}
+input,select,textarea{font-family:inherit;font-size:16px;line-height:1.3;padding:10px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:140px;resize:vertical}
+.ok{color:var(--emd);font-weight:600}.bad{color:#c4163f;font-weight:600}
+:root{--badc:light-dark(#c4163f,#ff7a98)}.bad{color:var(--badc)}
+.banner{padding:12px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner p{margin:0;flex:1 1 280px}
+.logo-row{display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:start}
+.logo-prev{width:160px;height:160px;border:2px dashed var(--hair);display:grid;place-items:center;background:#fff}
+.logo-prev img{max-width:140px;max-height:140px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:40px;height:40px;min-height:40px;padding:0;border:2px solid var(--ln)}
+.swatches button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.doclist{display:grid;gap:0 0;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr))}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:2px solid var(--ln);margin:-1px}
+.doc input{width:22px;height:22px;min-height:22px}
+.doc small{display:block;color:var(--mut);font-size:13px}
+.doc[aria-current=true]{background:var(--soft)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.sheetwrap{background:var(--soft);padding:16px;margin-top:16px;overflow-x:auto}
+.sheet{background:var(--paper);color:var(--paperink);margin:0 auto;padding:28px 34px 34px;box-shadow:0 1px 0 #0002,0 8px 24px #0001;max-width:820px;font-size:13.5px;line-height:1.5;font-family:Helvetica,Arial,sans-serif}
+.sheet.l{max-width:1180px}
+.sheet .lh{display:flex;gap:14px;align-items:center;border-bottom:2.5px solid var(--brand,#00a86b);padding-bottom:10px;margin-bottom:18px}
+.sheet .lh img{max-height:56px;max-width:120px}
+.sheet .lh b{font-size:15px;display:block}
+.sheet .lh span{font-size:11.5px;color:#444;display:block}
+.sheet h4{text-align:center;font-size:16px;margin:6px 0 4px}
+.sheet .sb{text-align:center;font-size:12px;color:#333;margin-bottom:14px}
+.sheet p{text-align:justify}
+.sheet ul{margin:6px 0 6px 18px;padding:0}
+.sheet li{margin:4px 0;text-align:justify}
+.sheet table{font-size:10.5px;color:#111}
+.sheet th{color:#fff;background:var(--brand,#00a86b);border:1px solid #9aa;font-size:10px;white-space:normal}
+.sheet td{border:1px solid #bbb;padding:3px 5px}
+.sheet tr.g td{background:#eef3f0}
+.sheet .sig{display:flex;gap:30px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.sheet .sig div{border-top:1px solid #111;padding-top:6px;min-width:240px;text-align:center;font-size:12px}
+.sheet .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0}
+.sheet .kv b{white-space:nowrap}
+.sheet .ex{background:#ffd6e0;color:#6d0f2c;font-size:11px;font-weight:700;padding:3px 8px;display:inline-block;margin-bottom:8px}
+.sheet .note{font-size:11.5px;color:#333;border-left:3px solid #ccc;padding-left:8px}
+.ck{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:2px solid var(--ln);margin-top:-2px;align-items:start}
+.ck input[type=checkbox]{width:22px;height:22px;min-height:22px;margin-top:2px}
+.ck .ref{font-size:12px;color:var(--mut);white-space:nowrap}
+.ck .det{grid-column:2/4;font-size:14px;color:var(--mut)}
+.ck .val{grid-column:2/4;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px}
+.ck .val input{width:auto;min-height:40px;padding:6px 8px}
+.grp{margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prog{height:14px;border:2px solid var(--ln);margin:8px 0 4px}
+.prog i{display:block;height:100%;background:var(--em)}
+.idx{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;margin-top:14px}
+.res div{border:2px solid var(--ln);margin:-1px;padding:12px}
+.res b{display:block;font-size:24px}
+.tl{list-style:none;padding:0;margin:0}
+.tl li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--hair)}
+.tl time{font-weight:800;white-space:nowrap}
+.files li{padding:4px 0}
+.drop{border:2px dashed var(--ln);padding:22px;text-align:center;display:grid;gap:10px;justify-items:center}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.meter .me{transition:none}}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;font-weight:600;z-index:20;max-width:90vw}
+.conta{display:flex;gap:10px;align-items:center;font-size:13px}.conta button{min-height:32px;padding:4px 10px;font-size:13px;background:transparent;color:inherit;border-color:currentColor}
+.top .save{margin-left:auto}
+.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:14px 0 18px}.filtros .seg{margin:0}.filtros label{min-width:140px}.filtros .grow{flex:1 1 240px}
+.opLista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:0}
+.op{border:2px solid var(--ln);margin:-1px;padding:16px 18px;display:grid;gap:8px;align-content:start;background:var(--bg)}
+.op .meta{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px 10px}
+.op h3{font-size:17px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.op .val{font-size:22px;font-weight:800;white-space:nowrap}
+.op .prazo{font-size:14px}.op .prazo b{white-space:nowrap}
+.op .urg{color:var(--badc);font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tag{font-size:12px;padding:2px 8px;background:var(--soft);border:1px solid var(--hair)}
+.tag.em{background:var(--em);color:#fff;border-color:var(--em)}
+.op .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.op .acts a,.op .acts button{min-height:38px;padding:6px 12px;font-size:14px}
+.star[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.det{border-top:1px dashed var(--hair);padding-top:10px;font-size:14px;display:grid;gap:10px}
+.det table{font-size:13px}
+.vazio{border:2px dashed var(--ln);padding:28px;text-align:center;display:grid;gap:12px;justify-items:center}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}.chips2 button{min-height:38px;padding:6px 12px;font-size:14px;border-width:1.5px}
+.chips2 button[aria-pressed=true]{background:var(--em);border-color:var(--em);color:#fff}
+.chips2.uf button{width:52px;padding:6px 0}
+.canal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair)}
+.canal input[type=checkbox]{width:22px;height:22px;min-height:22px}
+.canal .k{grid-column:2/4}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;white-space:nowrap}
+.b-ok{background:var(--em);color:#fff}.b-av{background:light-dark(#fff3d6,#2e2a12);color:light-dark(#6b4a00,#ffd88a)}.b-bad{background:var(--pk);color:var(--pkink)}.b-nd{background:var(--soft);color:var(--mut)}
+.cert{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px;border:2px solid var(--ln);margin-top:-2px}
+.cert .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.cert .acts>*{min-height:38px;padding:6px 12px;font-size:14px}
+.cert small{display:block;color:var(--mut);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0;margin-bottom:18px}.kpis div{border:2px solid var(--ln);margin:-1px;padding:14px}.kpis b{display:block;font-size:30px;font-weight:800}
+@media (max-width:600px){.top .save,#conta>span{display:none}}
+.planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;margin:14px 0}
+.plano{border:2px solid var(--ln);margin:-1px;padding:18px;display:grid;gap:8px;align-content:start}
+.plano.dest{background:var(--soft);border-top:8px solid var(--em)}
+.plano .preco{font-size:30px;font-weight:800;line-height:1}.plano .preco small{font-size:14px;font-weight:600;color:var(--mut)}
+.plano ul{margin:4px 0 8px;padding-left:20px}.plano li{margin:3px 0;font-size:15px}
+.status{border:2px solid var(--ln);padding:16px 18px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.status b{font-size:20px}.zona{border:2px solid var(--badc,#c2185b);padding:16px 18px;margin-top:28px}
+.lgLegal{font-size:13px;color:var(--mut);margin:0}.lgLegal a{color:inherit}
+.lgSeg{background:var(--soft);padding:10px 12px;font-size:14px}
+.login{position:fixed;inset:0;background:var(--em);z-index:30;overflow:auto;display:grid;place-items:center;padding:20px}
+.loginBox{background:var(--bg);color:var(--ink);border:2px solid var(--ln);max-width:460px;width:100%;padding:28px;display:grid;gap:14px}
+.loginBrand{display:flex;gap:10px;align-items:center;font-size:18px}
+.loginBox h1{font-size:30px}.lgForm{display:grid;gap:12px}.loginBox .seg{margin:0}
+@media(max-width:900px){.band .wrap{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.cols>*+*{border-left:0;border-top:2px solid var(--ln)}.grid2{grid-template-columns:1fr}}
+@media(max-width:700px){.cert{grid-template-columns:1fr}.cert .acts{justify-content:flex-start}}
+@media(max-width:600px){.filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.filtros .seg,.filtros .grow{grid-column:1/-1}.filtros label{min-width:0}}
+@media(max-width:600px){.logo-row{grid-template-columns:1fr}label.w2{grid-column:auto}.tl li{grid-template-columns:1fr;gap:2px}.doc{grid-template-columns:auto minmax(0,1fr)}.doc>button{grid-column:2}.sheet{padding:18px 16px}table{font-size:13px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z" fill="#fff"/><path d="M5 8l2 2 4-4" stroke="#00a86b" stroke-width="2" fill="none"/></svg></span>
+  <span class="brand">Licitador<small id="brandTag"></small></span>
+  <span class="save" id="saveStatus"></span><span class="conta" id="conta"></span>
+</div></div>
+
+<section class="band" id="band"><div class="wrap">
+  <div>
+    <div class="org">Montador de proposta · exemplo real: Prefeitura Municipal de Penápolis/SP · Edital Retificado nº 3316/2026</div>
+    <h1>Concorrência Eletrônica nº 020/2026: recapeamento asfáltico em CBUQ</h1>
+    <div class="chips">
+      <span class="chip">Maior desconto global</span><span class="chip">Empreitada por preço global</span>
+      <span class="chip">BLL Compras</span><span class="chip">300 dias de execução</span>
+    </div>
+  </div>
+  <div class="stat"><span>Valor estimado da contratação</span><b>R$ 17.471.684,27</b><span id="sessStatus">Sessão de disputa: 17/11/2026, 14h01</span></div>
+</div></section>
+
+<nav class="tabs" aria-label="Seções"><div class="wrap">
+  <a href="#oportunidades">Oportunidades</a><a href="#alertas">Alertas</a><a href="#certidoes">Certidões</a><a href="#empresa">Minha empresa</a>
+  <a href="#novo-edital">Ler edital</a><a href="#proposta">Montador (exemplo)</a><a href="#documentos">Documentos</a><a href="#habilitacao">Habilitação</a><a href="#edital">Resumo do edital</a><a href="#plano" id="tabPlano">Plano e conta</a><a href="#painel" id="tabPainel" class="hide">Painel</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- PROPOSTA -->
+<section class="view" id="v-proposta">
+  <div class="box">
+    <div class="cols">
+      <div>
+        <h2>Desconto global</h2>
+        <p class="k">Percentual único, aplicado de forma linear sobre o preço unitário de todos os itens das duas planilhas (itens 7.4.1 e 9.7.1 do edital).</p>
+        <div class="dctl">
+          <input id="dIn" inputmode="decimal" aria-label="Desconto global em porcentagem" value="6,50">
+          <span class="pct">%</span>
+          <div class="step"><button class="sm" id="dUp" aria-label="Mais 0,5 ponto">+0,5</button><button class="sm" id="dDn" aria-label="Menos 0,5 ponto">−0,5</button></div>
+        </div>
+        <input type="range" id="dRange" min="0" max="3000" step="5" value="650" aria-label="Desconto">
+        <div class="meter" id="meter" aria-hidden="true">
+          <span class="tag" style="left:16.66%">75%</span><i style="left:16.66%"></i>
+          <span class="tag" style="left:50%">85%</span><i style="left:50%"></i>
+          <span class="me" id="meMark"></span>
+        </div>
+        <div class="meter-l"><span>70% do orçado</span><span>100%</span></div>
+        <p class="k" id="meterTxt"></p>
+      </div>
+      <div class="green">
+        <div class="k">Valor global resultante</div>
+        <div class="big" id="vGlobal">R$ 0,00</div>
+        <div class="ext" id="vExt"></div>
+        <div class="rows">
+          <div><span>Vias conveniadas</span><b id="vConv"></b></div>
+          <div><span>Vias não conveniadas</span><b id="vNconv"></b></div>
+          <div><span>Desconto efetivo sobre o orçado</span><b id="vEf"></b></div>
+          <div><span>Garantia de execução (5%)</span><b id="vGar"></b></div>
+          <div><span>BDI da empresa</span><b id="vBdi"></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="alerts pink" id="alerts"></div>
+  </div>
+
+  <div class="sec">
+    <h2>BDI da empresa</h2>
+    <p class="sub">O preço de cada item já está fixado pelo desconto. O BDI da empresa só decide como esse preço se divide entre custo direto e BDI na planilha que você entrega (item 9.7). O padrão é a composição da Prefeitura: Construção de Rodovias e Ferrovias, não desonerado.</p>
+    <div class="box"><div class="cols">
+      <div class="scroll"><table id="bdiTbl"></table></div>
+      <div>
+        <div class="k">Fórmula usada pela Prefeitura</div>
+        <p><b>BDI = (1+AC+S+G+R) × (1+DF) × (1+L) ÷ (1−I) − 1</b></p>
+        <div class="big" id="bdiRes" style="font-size:44px">21,25%</div>
+        <p class="k" id="bdiNote"></p>
+        <button class="sm" id="bdiReset">Voltar à composição da Prefeitura</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="sec">
+    <h2>Planilhas e cronograma recalculados</h2>
+    <div class="seg" role="group" aria-label="Planilha">
+      <button aria-pressed="true" data-pl="conv">Vias conveniadas</button>
+      <button aria-pressed="false" data-pl="nconv">Vias não conveniadas</button>
+      <button aria-pressed="false" data-pl="crono">Cronograma</button>
+    </div>
+    <div id="plOut"></div>
+  </div>
+</section>
+
+<!-- DOCUMENTOS -->
+<section class="view" id="v-documentos">
+  <h2>Caderno da proposta final</h2>
+  <p class="sub">Tudo no papel timbrado da sua empresa, com o desconto aplicado. O edital pede a proposta final só do vencedor, depois dos lances (item 11). Na proposta inicial, a BLL recebe apenas o percentual, sem nada que identifique a empresa (item 8.2.1).</p>
+  <div class="box"><div class="cols">
+    <div>
+      <h3>Visita técnica</h3>
+      <div class="seg" role="group" aria-label="Visita técnica" style="margin-top:8px">
+        <button aria-pressed="true" data-vis="nao">Não fiz a visita</button>
+        <button aria-pressed="false" data-vis="sim">Fiz a visita</button>
+      </div>
+      <label id="visDataL" class="hide">Data da visita<input type="date" id="visData"></label>
+      <div class="fgrid" style="margin-top:12px">
+        <label>Cidade dos documentos<input id="docLocal"></label>
+        <label>Data dos documentos<input type="date" id="docData"></label>
+      </div>
+    </div>
+    <div>
+      <h3>Baixar</h3>
+      <p class="k">O PDF sai com todos os documentos marcados, já paginado. Assine digitalmente (gov.br ou ICP-Brasil) antes de enviar.</p>
+      <div class="actions">
+        <button class="em" id="btnPdf">Baixar caderno em PDF</button>
+        <button id="btnXlsx">Planilhas em Excel</button>
+      </div>
+      <p class="k" id="dlMsg"></p>
+    </div>
+  </div></div>
+  <div class="doclist" id="docList" style="margin-top:20px"></div>
+  <div class="sheetwrap"><div id="sheet"></div></div>
+</section>
+
+<!-- HABILITAÇÃO -->
+<section class="view" id="v-habilitacao">
+  <h2>Checklist de habilitação</h2>
+  <p class="sub">Montado a partir do item 10 do edital. As certidões são avaliadas na data da sessão (17/11/2026). Certidões sem prazo de validade valem se emitidas até 90 dias antes da sessão (item 10.8).</p>
+  <div class="prog"><i id="progBar" style="width:0"></i></div>
+  <p class="k" id="progTxt"></p>
+  <div id="ckOut"></div>
+  <div class="sec">
+    <h2>Índices contábeis</h2>
+    <p class="sub">Valores do último balanço exigível. O edital pede LG e LC de no mínimo 1,5, endividamento de no máximo 0,5 e patrimônio líquido de pelo menos R$ 1.747.168,43 (itens 10.7.3.2.4 e 10.7.3.2.6), assinados por contador.</p>
+    <div class="idx">
+      <label>Ativo circulante (AC)<input id="iAC" inputmode="decimal"></label>
+      <label>Realizável a longo prazo (RLP)<input id="iRLP" inputmode="decimal"></label>
+      <label>Passivo circulante (PC)<input id="iPC" inputmode="decimal"></label>
+      <label>Exigível a longo prazo (ELP)<input id="iELP" inputmode="decimal"></label>
+      <label>Patrimônio líquido (PL)<input id="iPL" inputmode="decimal"></label>
+    </div>
+    <div class="res" id="idxRes"></div>
+  </div>
+</section>
+
+<!-- EMPRESA -->
+<section class="view" id="v-empresa">
+  <div class="banner pink" id="exBanner"><p><b>Dados de exemplo.</b> Substitua pelos da sua empresa: tudo o que você digitar aqui entra automaticamente nos documentos.</p><button class="sm" id="btnClear">Limpar e preencher os meus</button></div>
+  <div class="form" id="perfilForm"></div>
+</section>
+
+<!-- EDITAL -->
+<section class="view" id="v-edital">
+  <div class="box"><div class="cols">
+    <div>
+      <h2>Prazos</h2>
+      <ul class="tl" id="tl"></ul>
+    </div>
+    <div>
+      <h2>Regras que pesam no preço</h2>
+      <ul class="tl" id="rules"></ul>
+    </div>
+  </div></div>
+  <div class="sec grid2">
+    <div><h3>Objeto</h3><p>Contratação de empresa especializada em pavimentação para a execução de recapeamento asfáltico em Concreto Betuminoso Usinado a Quente (CBUQ), incluindo fresagem, reciclagem asfáltica, imprimação ligante, pintura de ligação, aplicação de camada de rolamento e sinalização horizontal, em vias urbanas de Penápolis/SP, com fornecimento de materiais e mão de obra.</p>
+      <p class="k">Recursos: R$ 8.000.000,00 do Convênio Estadual nº 100857/2026, R$ 8.719.850,18 de contrapartida municipal e R$ 751.834,09 de recursos próprios. Reajuste anual pelo índice de pavimentação da FIPE, com data-base 07/2026.</p></div>
+    <div><h3>Arquivos do projeto</h3><ul class="files" id="files"></ul></div>
+  </div>
+</section>
+
+<!-- NOVO EDITAL -->
+<section class="view" id="v-novo-edital">
+  <h2>Ler outro edital com IA</h2>
+  <p class="sub">Serve para qualquer segmento: material escolar, merenda, saúde, serviços, obras. A IA lê o edital, monta o checklist de habilitação, lista as declarações exigidas e aponta os prazos. Depois você baixa a declaração unificada no papel da sua empresa.</p>
+  <div id="aiOff" class="banner pink hide"><p>A leitura por IA não está disponível nesta visualização. Abra o app pelo Claude para usar.</p></div>
+  <div class="box"><div class="cols">
+    <div class="drop">
+      <b>Envie o PDF do edital</b>
+      <input type="file" id="aiFile" accept="application/pdf" aria-label="PDF do edital">
+      <span class="k" id="aiFileMsg">O texto é extraído aqui no seu navegador.</span>
+    </div>
+    <div>
+      <label>Ou cole o texto do edital<textarea id="aiText" placeholder="Cole aqui o texto do edital"></textarea></label>
+      <div class="actions"><button class="pri" id="aiGo">Ler edital</button><span class="k" id="aiMsg" style="align-self:center"></span></div>
+    </div>
+  </div></div>
+  <div id="aiOut"></div>
+</section>
+
+<!-- OPORTUNIDADES -->
+<section class="view" id="v-oportunidades">
+  <div class="opHead"><div><h2>Oportunidades no PNCP</h2><p class="sub" id="opSub">Licitações com propostas abertas, atualizadas automaticamente.</p></div></div>
+  <div class="filtros">
+    <div class="seg" role="group" aria-label="Quais oportunidades"><button data-f="meus" aria-pressed="true">Para mim</button><button data-f="todas" aria-pressed="false">Todas abertas</button><button data-f="favoritos" aria-pressed="false">Favoritas</button></div>
+    <label class="grow">Buscar<input id="opBusca" placeholder="ex.: caderno, CBUQ, merenda" autocomplete="off"></label>
+    <label>UF<select id="opUf"><option value="">Todas</option></select></label>
+    <label>Modalidade<select id="opMod"><option value="">Todas</option></select></label>
+    <label>Ordem<select id="opOrdem"><option value="encerramento">Prazo mais próximo</option><option value="relevancia">Mais aderentes</option><option value="valor">Maior valor</option><option value="recentes">Mais recentes</option></select></label>
+  </div>
+  <div id="opLista" class="opLista"></div>
+  <div class="actions" style="justify-content:center"><button id="opMais" class="hide">Carregar mais</button></div>
+</section>
+
+<!-- ALERTAS -->
+<section class="view" id="v-alertas">
+  <h2>Seus interesses e alertas</h2>
+  <p class="sub">O Licitador consulta o PNCP de hora em hora e avisa quando aparece uma licitação que combina com o que você vende.</p>
+  <div id="alForm"></div>
+</section>
+
+<!-- CERTIDÕES -->
+<section class="view" id="v-certidoes">
+  <h2>Certidões da empresa</h2>
+  <p class="sub">Emita, guarde e acompanhe a validade. Avisamos 15, 7 e 1 dia antes de vencer.</p>
+  <div id="ctBanner"></div>
+  <div id="ctLista"></div>
+</section>
+
+<!-- PLANO E CONTA -->
+<section class="view" id="v-plano">
+  <h2>Plano e conta</h2>
+  <div id="planoOut"><div class="vazio"><span class="spin"></span> Carregando…</div></div>
+</section>
+
+<!-- PAINEL -->
+<section class="view" id="v-painel">
+  <h2>Painel do Licitador</h2>
+  <p class="sub">Funcionamento do radar, dos alertas e da divulgação.</p>
+  <div id="pnOut"></div>
+</section>
+</main>
+
+<section class="login hide" id="login" aria-label="Entrar">
+  <div class="loginBox">
+    <div class="loginBrand"><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z" fill="#fff"/><path d="M5 8l2 2 4-4" stroke="#00a86b" stroke-width="2" fill="none"/></svg></span><b>Licitador</b></div>
+    <h1 id="lgTitulo">As licitações certas, com a proposta pronta.</h1>
+    <p class="sub">Radar do PNCP, alertas no celular, por e-mail e WhatsApp, certidões em dia e documentos no papel da sua empresa.</p>
+    <p class="lgSeg hide" id="lgSeg"></p>
+    <div class="seg" role="group"><button data-lg="entrar" aria-pressed="true">Entrar</button><button data-lg="cadastro" aria-pressed="false">Criar conta</button></div>
+    <form id="lgForm" class="lgForm">
+      <label class="lgCad hide">Seu nome<input id="lgNome" autocomplete="name"></label>
+      <label class="lgCad hide">Razão social da empresa<input id="lgRazao" autocomplete="organization"></label>
+      <label>E-mail<input id="lgEmail" type="email" autocomplete="email" required></label>
+      <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button class="pri" type="submit" id="lgBtn">Entrar</button>
+      <p class="bad" id="lgErro"></p>
+      <p class="lgLegal lgCad hide">Ao criar a conta você aceita os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a>. Teste grátis, sem cartão.</p>
+    </form>
+    <p class="lgLegal">O Licitador é um serviço privado, não é órgão público. As licitações vêm do Portal Nacional de Contratações Públicas (PNCP). <a href="/hoje">Ver licitações de hoje</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a></p>
+  </div>
+</section>
+<div class="toast hide" id="toast" role="status"></div>
+
+<script>
+{
+const MODO=document.documentElement.dataset.modo||'';const SERVIDOR=MODO==='servidor';document.getElementById('brandTag').textContent=SERVIDOR?'':'protótipo';
+/* ================= DADOS DO EDITAL ================= */
+const ESTIMADO = 1747168427; // centavos
+const SESSAO = '2026-11-17';
+const MESES = ['30 dias','60 dias','90 dias','120 dias','150 dias','180 dias','210 dias','240 dias','270 dias','300 dias'];
+const OBRA = 'Execução de Recapeamento Asfáltico em Diversas Vias Públicas da Cidade de Penápolis';
+const REF = 'Concorrência Eletrônica nº 020/2026 – Processo SEI nº 3537305.402.00027601/2026-16 – Edital nº 3316/2026';
+const REFC = 'Concorrência Eletrônica nº 020/2026 – Processo nº 3537305.402.00027601/2026-16';
+const OBJETO = 'CONTRATAÇÃO de empresa especializada em pavimentação para a execução de recapeamento asfáltico em Concreto Betuminoso Usinado a Quente (CBUQ), incluindo fresagem, reciclagem asfáltica, imprimação ligante, pintura de ligação, aplicação de camada de rolamento e sinalização horizontal, em vias urbanas do Município de Penápolis/SP';
+// [item, código, banco, descrição, und, quant, unit sem BDI, M.O. c/BDI, MAT. c/BDI, unit c/BDI]  — linha de grupo: [item, descrição]
+const PL = {
+ conv:{nome:'Vias conveniadas', titulo:'Planilha Orçamentária – Vias Conveniadas (Convênio Estadual nº 100857/2026)', bancos:'SINAPI 06/2026 – São Paulo · CDHU 06/2026 – São Paulo', rows:[
+  ['1','Serviços Preliminares'],
+  ['1.1','02.08.040','CDHU','PLACA EM LONA COM IMPRESSÃO DIGITAL E REQUADRO EM METALON','m²','24','450.11','37.48','508.27','545.75'],
+  ['2','Recapeamento Asfáltico'],
+  ['2.1','54.01.410','CDHU','VARRIÇÃO DE PAVIMENTO PARA RECAPEAMENTO','m²','210068.07','0.96','1.16','0.00','1.16'],
+  ['2.2','54.03.230','CDHU','IMPRIMAÇÃO BETUMINOSA LIGANTE','m²','238583.65','6.03','0.15','7.16','7.31'],
+  ['2.3','54.03.210','CDHU','CAMADA DE ROLAMENTO EM CONCRETO BETUMINOSO USINADO QUENTE - CBUQ','m³','7442.67','1549.63','24.15','1854.77','1878.92'],
+  ['2.4','03.07.080','CDHU','FRESAGEM DE PAVIMENTO ASFÁLTICO COM ESPESSURA ATÉ 5 CM, INCLUSIVE REMOÇÃO DO MATERIAL FRESADO ATÉ 10 QUILÔMETROS E VARRIÇÃO','m²','28515.58','16.48','0.87','19.11','19.98'],
+  ['3','Sinalização Viária e Sinalização Provisória'],
+  ['3.1','70.02.010','CDHU','SINALIZAÇÃO HORIZONTAL COM TINTA VINÍLICA OU ACRÍLICA (APÓS A CURA ADEQUADA DO CBUQ - SINALIZAÇÃO HORIZONTAL DEFINITIVA)','m²','3836.95','35.49','0.00','43.03','43.03']]},
+ nconv:{nome:'Vias não conveniadas', titulo:'Planilha Orçamentária – Vias Não Conveniadas (recursos próprios)', bancos:'SBC 06/2026 · SICRO3 07/2026 · ORSE 06/2026 · SIURB e SIURB INFRA 07/2026 · CDHU 06/2026 · DER-SP 04/2026', rows:[
+  ['1','Serviços Preliminares'],
+  ['1.1','201026','SBC','PODA DE ARVORES DE MEDIO PORTE','UN','250','32.31','39.17','0.00','39.17'],
+  ['1.2','01.20.280','CDHU','Levantamento planimétrico de área pavimentada para veículo e pedestre (Vias Não Conveniadas)','m²','6761.1','0.26','0.23','0.08','0.31'],
+  ['1.3','01.20.280','CDHU','Levantamento planimétrico de área pavimentada para veículo e pedestre (Vias Conveniadas)','m²','50000','0.26','0.23','0.08','0.31'],
+  ['1.4','6021000','SIURB INFRA','LEVANTAMENTO OU REBAIXAMENTO DE TAMPÃO DE POÇO DE VISITA','UN','2','219.98','119.23','147.49','266.72'],
+  ['2','Recapeamento Asfáltico'],
+  ['2.1','2006021','SIURB INFRA','ENSAIOS DE LABORATÓRIO - DOSAGEM MARSHALL, GRANULOMETRIA, TEOR DE ASFALTO, ESTABILIDADE E FLUÊNCIA','ENS.','5','3544.92','3536.15','762.06','4298.21'],
+  ['2.2','23.13.07.03.','DER-SP','RECICLAGEM DE PAVIMENTO COM ADIÇÃO DE 20% DE BRITA E 4% DE CIMENTO (12 CENTÍMETROS)','m³','628.4','215.77','13.49','248.13','261.62'],
+  ['2.3','54.01.410','CDHU','Varrição de pavimento para recapeamento','m²','1524.43','0.96','1.16','0.00','1.16'],
+  ['2.4','54.03.230','CDHU','Imprimação betuminosa ligante (Recapeamento + Reciclagem)','m²','6761.1','6.03','0.15','7.16','7.31'],
+  ['2.5','54.03.210','CDHU','Camada de rolamento em concreto betuminoso usinado quente - CBUQ','m³','202.84','1549.63','24.15','1854.77','1878.92'],
+  ['2.6','54.03.240','CDHU','Imprimação betuminosa impermeabilizante','m²','5236.67','13.08','0.17','15.68','15.85'],
+  ['3','Sinalização Viária e Sinalização Provisória'],
+  ['3.1','5152','ORSE','Sinalização com Cavalete Plástico Desmontável','un','4','13.92','0.37','16.50','16.87'],
+  ['3.2','5212560','SICRO3','Placa de advertência para sinalização de obras montada em suporte metálico móvel, lado 1,00 m - utilização de 600 ciclos - fornecimento, 01 implantação e 01 retirada diária (4 Placas)','un.dia','720','4.62','1.34','4.26','5.60'],
+  ['3.3','12667','ORSE','Cilindro canalizador de tráfego base redonda - utilização 10 vezes','un','108','25.21','2.82','27.74','30.56'],
+  ['3.4','70.02.010','CDHU','Sinalização horizontal com tinta vinílica ou acrílica','m²','102.25','35.49','0.00','43.03','43.03'],
+  ['4','Limpeza e Gerenciamento de Resíduos'],
+  ['4.1','210900','SBC','REMOÇÃO ENTULHO/EMBALAGENS','m³','48','187.39','133.72','93.49','227.21']]}
+};
+const T10=[10,10,10,10,10,10,10,10,10,10], RAMP=[5,12.5,12.5,12.5,12.5,12.5,10,10,10,2.5], M23=[0,50,50,0,0,0,0,0,0,0];
+const CRONO=[
+ {n:'1',d:'Serviços Preliminares',it:[['nconv','1.1',RAMP],['nconv','1.2',[50,50,0,0,0,0,0,0,0,0]],['nconv','1.3',T10],['nconv','1.4',[100,0,0,0,0,0,0,0,0,0]]]},
+ {n:'2',d:'Recapeamento Asfáltico',it:[['nconv','2.1',[20,0,20,0,20,0,20,0,20,0]],['nconv','2.2',M23],['nconv','2.3',M23],['nconv','2.4',M23],['nconv','2.5',M23],['nconv','2.6',M23]]},
+ {n:'3',d:'Sinalização Viária e Sinalização Provisória',it:[['nconv','3.1',T10],['nconv','3.2',T10],['nconv','3.3',T10],['nconv','3.4',M23]]},
+ {n:'4',d:'Limpeza e Gerenciamento de Resíduos',it:[['nconv','4.1',T10]]},
+ {n:'5',d:'Serviços Preliminares (Planilha Conveniada)',it:[['conv','1.1',[100,0,0,0,0,0,0,0,0,0]]]},
+ {n:'6',d:'Recapeamento Asfáltico (Planilha Conveniada)',it:[['conv','2.1',T10],['conv','2.2',T10],['conv','2.3',T10],['conv','2.4',[10,15,15,10,10,10,10,10,10,0]]]},
+ {n:'7',d:'Sinalização Viária (Planilha Conveniada)',it:[['conv','3.1',RAMP]]}
+];
+const BDI_ORG={AC:385,S:17,G:17,R:49,DF:108,PIS:65,COFINS:300,ISS:300,CPRB:0,L:697}; // centésimos de %
+const BDI_LBL=[['AC','Administração central'],['S','Seguro'],['G','Garantia'],['R','Riscos'],['DF','Despesas financeiras'],['PIS','PIS'],['COFINS','COFINS'],['ISS','ISSQN'],['CPRB','Contribuição previdenciária sobre a receita bruta'],['L','Lucro']];
+const FILES=[['Projeto (pranchas A0)','[01], [02]'],['Mapas das vias','[03], [04]'],['ART do orçamentista','[05]'],['Composição do BDI','[06]'],['Planilha – vias conveniadas','[07]'],['Planilha – vias não conveniadas','[08]'],['Cronograma físico-financeiro','[09]'],['Curva ABC de serviços','[10]'],['Instrumento de Medição de Resultados','[11]'],['Memoriais descritivos','[12], [13]']];
+const PARCELAS='imprimação betuminosa ligante (110.000 m²), camada de rolamento em CBUQ (3.500 m³), fresagem até 5 cm ou superior (14.000 m²), sinalização horizontal (1.800 m²) e reciclagem de pavimento asfáltico (245 m³)';
+const LK={rfb:'https://servicos.receitafederal.gov.br/servico/certidoes/#/home/cnpj',fgts:'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',cndt:'https://cndt-certidao.tst.jus.br/inicio.faces',tce:'https://www.tce.sp.gov.br/pesquisa-relacao-apenados',cgu:'https://www.portaldatransparencia.gov.br/sancoes/consulta',cnj:'https://www.cnj.jus.br/improbidade_adm/consultar_requerido.php',tcu:'https://certidoes-apf.apps.tcu.gov.br',bll:'https://bllcompras.com'};
+// checklist: [chave, grupo, nome, ref, tipo, detalhe, link, validade padrão (dias)]
+const CK=[
+ ['j1','Habilitação jurídica','Contrato social ou estatuto em vigor, com alterações ou consolidação e prova dos administradores','10.7.1.3','doc'],
+ ['f1','Regularidade fiscal e trabalhista','Comprovante de inscrição no CNPJ','10.7.2.1','doc'],
+ ['f2','Regularidade fiscal e trabalhista','Inscrição estadual e municipal, compatíveis com o objeto','10.7.2.2–3','doc'],
+ ['f3','Regularidade fiscal e trabalhista','Certidão conjunta RFB/PGFN (tributos federais e dívida ativa)','10.7.2.4','cert','Validade usual: 180 dias.',LK.rfb,180],
+ ['f4','Regularidade fiscal e trabalhista','Certificado de Regularidade do FGTS (CRF)','10.7.2.5','cert','Validade usual: 30 dias. É a que mais vence.',LK.fgts,30],
+ ['f5','Regularidade fiscal e trabalhista','Certidão Negativa de Débitos Trabalhistas (CNDT)','10.7.2.6','cert','Validade usual: 180 dias.',LK.cndt,180],
+ ['f6','Regularidade fiscal e trabalhista','Certidão negativa de tributos estaduais (sede)','10.7.2.7','cert','Emitida pela Secretaria da Fazenda do estado da sede.'],
+ ['f7','Regularidade fiscal e trabalhista','Certidão negativa de tributos municipais (sede)','10.7.2.8','cert','Emitida pela prefeitura da sede.'],
+ ['e1','Qualificação econômico-financeira','Certidão negativa de falência do distribuidor da sede','10.7.3.1','cert','Emitida nos últimos 90 dias ou dentro da validade expressa.',null,90],
+ ['e2','Qualificação econômico-financeira','Balanço patrimonial, DRE e demonstrações dos 2 últimos exercícios','10.7.3.2','doc','Não vale balancete nem balanço provisório.'],
+ ['e3','Qualificação econômico-financeira','Índices LG, LC e E e patrimônio líquido mínimo, assinados por contador','10.7.3.2.4–6','idx','Use a calculadora abaixo.'],
+ ['t1','Qualificação técnica','Registro da empresa e dos responsáveis técnicos no CREA, CAU ou CFT','10.7.4.1','cert'],
+ ['t2','Qualificação técnica','CAT do profissional com as parcelas de maior relevância','10.7.4.2','doc','Parcelas: '+PARCELAS+'. Pode somar acervos.'],
+ ['t3','Qualificação técnica','Certidão de Acervo Operacional (CAO) da empresa com as mesmas parcelas','10.7.4.3','doc','Pode somar atestados.'],
+ ['t4','Qualificação técnica','CNAE ou objeto social compatível com pavimentação','10.7.4.4','doc'],
+ ['t5','Qualificação técnica','Coordenador de obras: engenheiro civil ou arquiteto, com vínculo comprovado','10.7.4.5.1','prof','Aceita declaração de contratação futura.'],
+ ['t6','Qualificação técnica','Técnico ou engenheiro de segurança do trabalho no quadro permanente','10.7.4.5.2','prof','Não aceita declaração de contratação futura.'],
+ ['d1','Declarações (geradas pelo app)','Anexo III – Indicação do responsável técnico','10.7.5.1','decl'],
+ ['d2','Declarações (geradas pelo app)','Anexo IV – Declaração unificada','10.7.5.2','decl'],
+ ['d3','Declarações (geradas pelo app)','Anexo V ou VI – Visita técnica ou desistência','10.7.5.4','decl','Sem um dos dois, a empresa é inabilitada.'],
+ ['d4','Declarações (geradas pelo app)','Anexo VII – Responsável pela assinatura do contrato','10.7.5.3','decl'],
+ ['b1','Antes da sessão','Credenciamento ativo na BLL e documentos atualizados no cadastro','10.1.1 e 10.2.1','doc',null,LK.bll],
+ ['b2','Antes da sessão','Proposta inicial só com o percentual, sem logo, nome ou CNPJ','7.4.1 e 8.2.1','doc','Proposta que identifica o licitante é desclassificada.'],
+ ['c1','Consultas que a Prefeitura fará (empresa e sócio majoritário)','Apenados do TCE-SP','10.1.2','cons',null,LK.tce],
+ ['c2','Consultas que a Prefeitura fará (empresa e sócio majoritário)','Sanções no Portal da Transparência (CGU)','10.1.3','cons',null,LK.cgu],
+ ['c3','Consultas que a Prefeitura fará (empresa e sócio majoritário)','Cadastro de improbidade do CNJ','10.1.4','cons',null,LK.cnj],
+ ['c4','Consultas que a Prefeitura fará (empresa e sócio majoritário)','Inidôneos do TCU (consulta consolidada)','10.1.5–6','cons',null,LK.tcu]
+];
+
+/* ================= ESTADO ================= */
+const EX_PERFIL={exemplo:true,razao:'Empresa Exemplo Engenharia Ltda',cnpj:'11.222.333/0001-81',ie:'111.222.333.444',im:'45.678-9',endereco:'Rua das Palmeiras, 250, Sala 4, Centro',cidade:'Araçatuba',uf:'SP',cep:'16010-000',tel:'(18) 3600-0000',email:'licitacoes@exemplo.com.br',
+ repNome:'Ana Souza Lima',repCargo:'Sócia-administradora',repRg:'12.345.678-9',repCpf:'111.444.777-35',repNasc:'1980-05-14',repEnd:'Rua dos Ipês, 90, Jardim Paulista, Araçatuba/SP, CEP 16015-000',repTel:'(18) 99100-0000',repMailI:'ana@exemplo.com.br',repMailP:'ana.lima@exemplo.com.br',
+ rtNome:'Carlos Pereira Dias',rtTit:'Engenheiro Civil',rtCons:'CREA-SP',rtReg:'5060000000',rtCpf:'529.982.247-25',rtRg:'23.456.789-0',rtVinc:'Contrato social',
+ segNome:'Marina Alves Rocha',segTit:'Técnica em Segurança do Trabalho',segCons:'CRT-SP',segReg:'SP-000000',segVinc:'CTPS',
+ cor:'#00a86b',logo:null,logoW:0,logoH:0,gIni:'EE',gForma:'quadrado'};
+const BLANK_PERFIL=Object.fromEntries(Object.keys(EX_PERFIL).map(k=>[k,'']));Object.assign(BLANK_PERFIL,{exemplo:false,uf:'SP',cor:'#00a86b',logo:null,logoW:0,logoH:0,gForma:'quadrado',rtCons:'CREA-SP',segCons:'CRT-SP'});
+const hoje=new Date();const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let P=structuredClone(EX_PERFIL);
+let S={d:650,bdi:{...BDI_ORG},vis:'nao',visData:'',local:'',data:iso(hoje),inc:{},ck:{},idx:{},pl:'conv',sel:'proposta',ai:null};
+
+/* ================= UTILIDADES ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cents=s=>Math.round(parseFloat(s)*100);
+const NF=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const brl=c=>'R$ '+NF.format(c/100), num=c=>NF.format(c/100);
+const qty=h=>new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(h/100);
+const pctBP=bp=>NF.format(bp/100)+'%';
+const pctF=x=>NF.format(x*100)+'%';
+const parseNum=s=>{s=String(s??'').trim().replace(/\s|R\$/g,'');if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)};
+const dBR=isoS=>{if(!isoS)return '';const [y,m,d]=isoS.split('-');return d+'/'+m+'/'+y};
+const MESN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const dExt=isoS=>{if(!isoS)return '';const [y,m,d]=isoS.split('-').map(Number);return d+' de '+MESN[m-1]+' de '+y};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),3200)}
+function onlyDig(s){return String(s||'').replace(/\D/g,'')}
+function cnpjOk(v){const c=onlyDig(v);if(c.length!==14||/^(\d)\1+$/.test(c))return false;const calc=n=>{let s=0,p=n-7;for(let i=0;i<n;i++){s+=+c[i]*p--;if(p<2)p=9}const r=s%11;return r<2?0:11-r};return calc(12)==+c[12]&&calc(13)==+c[13]}
+function cpfOk(v){const c=onlyDig(v);if(c.length!==11||/^(\d)\1+$/.test(c))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);let r=(s*10)%11;if(r===10)r=0;if(r!==+c[n])return false}return true}
+
+/* ---------- valor por extenso ---------- */
+const UN=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DZ=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const CT=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function ate999(n){if(n===100)return 'cem';const c=Math.floor(n/100),r=n%100,o=[];if(c)o.push(CT[c]);if(r){if(r<20)o.push(UN[r]);else{const d=Math.floor(r/10),u=r%10;o.push(u?DZ[d]+' e '+UN[u]:DZ[d])}}return o.join(' e ')}
+function intExt(n){if(n===0)return 'zero';const g=[];let x=n;while(x>0){g.push(x%1000);x=Math.floor(x/1000)}
+ const nm=[null,['mil','mil'],['milhão','milhões'],['bilhão','bilhões']],parts=[];
+ for(let i=g.length-1;i>=0;i--){const v=g[i];if(!v)continue;let s=i===0?ate999(v):i===1?(v===1?'mil':ate999(v)+' mil'):ate999(v)+' '+(v===1?nm[i][0]:nm[i][1]);parts.push({s,v,i})}
+ let out=parts[0].s;for(let k=1;k<parts.length;k++){const p=parts[k];out+=(k===parts.length-1&&p.i===0&&(p.v<100||p.v%100===0))?' e ':', ';out+=p.s}return out}
+function reaisExt(c){const r=Math.floor(c/100),cv=c%100;let s='';if(r>0)s=intExt(r)+(r===1?' real':(r%1000000===0?' de reais':' reais'));if(cv>0)s+=(r>0?' e ':'')+intExt(cv)+(cv===1?' centavo':' centavos');return s||'zero real'}
+function pctExt(bp){const i=Math.floor(bp/100),f=bp%100;if(!f)return intExt(i)+' por cento';const fs=intExt(f)+(f===1?' centésimo':' centésimos');return (i?intExt(i)+(i===1?' inteiro':' inteiros')+' e ':'')+fs+' por cento'}
+
+/* ================= MOTOR DE CÁLCULO ================= */
+function bdiVal(b){const p=k=>(b[k]||0)/10000;const I=p('PIS')+p('COFINS')+p('ISS')+p('CPRB');return (1+p('AC')+p('S')+p('G')+p('R'))*(1+p('DF'))*(1+p('L'))/(1-I)-1}
+function calc(d){
+ const f=10000-d,bdi=bdiVal(S.bdi),out={d,bdi,sheets:{},items:{}};
+ for(const key of ['conv','nconv']){
+  const sh={key,rows:[],total:0};let grp=null;
+  for(const r of PL[key].rows){
+   if(r.length===2){grp={g:true,item:r[0],desc:r[1],total:0};sh.rows.push(grp);continue}
+   const qh=Math.round(parseFloat(r[5])*100),uc=cents(r[9]),mo=cents(r[7]);
+   const u=Math.floor(uc*f/10000),moN=Math.min(u,Math.floor(mo*f/10000)),matN=u-moN;
+   const tot=Math.floor(qh*u/100),moT=Math.min(tot,Math.round(qh*moN/100)),matT=tot-moT;
+   const sem=Math.round(u/(1+bdi));
+   const it={item:r[0],cod:r[1],banco:r[2],desc:r[3],und:r[4],qh,ucOrg:uc,u,moN,matN,tot,moT,matT,sem,semOrg:cents(r[6]),totOrg:Math.floor(qh*uc/100)};
+   sh.rows.push(it);grp.total+=tot;sh.total+=tot;out.items[key+'|'+r[0]]=it}
+  sh.semBdi=Math.round(sh.total/(1+bdi));sh.vBdi=sh.total-sh.semBdi;
+  sh.moT=sh.rows.filter(x=>!x.g).reduce((a,x)=>a+x.moT,0);sh.matT=sh.total-sh.moT;
+  out.sheets[key]=sh}
+ out.global=out.sheets.conv.total+out.sheets.nconv.total;
+ out.ratio=out.global/ESTIMADO;
+ // cronograma
+ const mt=Array(10).fill(0);
+ out.crono=CRONO.map(st=>{const s={n:st.n,d:st.d,m:Array(10).fill(0),total:0,its:[]};
+  st.it.forEach(([k,id,pc],j)=>{const it=out.items[k+'|'+id];const T=it.tot;const v=Array(10).fill(0);let last=-1;pc.forEach((p,i)=>{if(p>0)last=i});let acc=0;
+   pc.forEach((p,i)=>{if(p>0&&i!==last){v[i]=Math.round(T*p/100);acc+=v[i]}});if(last>=0)v[last]=T-acc;
+   s.its.push({n:st.n+'.'+(j+1),d:it.desc,T,pc,v});v.forEach((x,i)=>{s.m[i]+=x});s.total+=T});
+  s.m.forEach((x,i)=>mt[i]+=x);return s});
+ out.mt=mt;return out}
+
+/* ================= PERSISTÊNCIA ================= */
+let DB=null,UID=null,dbReady=false,saveT=null,saving=Promise.resolve(),DL=null,SAMPLE=null;
+const LSK='montador-ce020-v1';
+function setStatus(t){$('#saveStatus').textContent=t}
+function lsLoad(){if(SERVIDOR)return;try{const j=JSON.parse(localStorage.getItem(LSK)||'null');if(j){if(j.P)P=Object.assign(structuredClone(EX_PERFIL),j.P);if(j.S)S=Object.assign(S,j.S)}}catch(e){}}
+function lsSave(){if(SERVIDOR)return;try{localStorage.setItem(LSK,JSON.stringify({P,S}))}catch(e){}}
+function queueSave(){lsSave();clearTimeout(saveT);saveT=setTimeout(()=>{if(SERVIDOR){if(!window.LF||!window.LF.logado())return;setStatus('Salvando…');saving=saving.then(()=>window.LF.salvarEmpresa(P,S)).then(()=>setStatus('Salvo na sua conta')).catch(e=>setStatus('Não consegui salvar: '+e.message));return}if(!DB||!UID){setStatus('Salvo neste navegador');return}
+ const perfil=structuredClone(P),est={...S,ai:S.ai};
+ saving=saving.then(async()=>{try{setStatus('Salvando…');await DB.doc('data/users/'+UID+'/perfil').set(perfil);await DB.doc('data/users/'+UID+'/ce020').set(JSON.parse(JSON.stringify(est)));setStatus('Salvo na sua conta')}catch(e){setStatus(e&&e.code==='quota_exceeded'?'Espaço cheio: logo muito grande?':'Não consegui salvar na conta; salvo neste navegador')}})},1200)}
+async function initCaps(){
+ if(SERVIDOR){DL='local';return}
+ const C=window.claude;if(!C||!C.use){setStatus('Salvo neste navegador');DL='local';$('#aiOff').classList.remove('hide');return}
+ C.use('downloads').then(d=>{DL=d||null;if(!d){$('#btnPdf').disabled=true;$('#btnXlsx').disabled=true;$('#dlMsg').textContent='Downloads indisponíveis nesta visualização. Abra o app no claude.ai.'}}).catch(()=>{});
+ C.use('sample').then(s=>{SAMPLE=s||null;if(!s)$('#aiOff').classList.remove('hide')}).catch(()=>$('#aiOff').classList.remove('hide'));
+ const timer=setTimeout(()=>{if(!dbReady)setStatus('Conta não respondeu; salvando neste navegador')},10000);
+ try{const [db,user]=await Promise.all([C.use('db'),C.use('user')]);if(!db||!user){clearTimeout(timer);setStatus('Salvo neste navegador');return}
+  const id=await user.id();if(!id){clearTimeout(timer);setStatus('Salvo neste navegador');return}
+  DB=db;UID=id;
+  const [a,b]=await Promise.all([db.doc('data/users/'+id+'/perfil').get(),db.doc('data/users/'+id+'/ce020').get()]);
+  clearTimeout(timer);dbReady=true;
+  if(a.exists){P=Object.assign(structuredClone(EX_PERFIL),a.data());}
+  if(b.exists){S=Object.assign(S,structuredClone(b.data()));}
+  if(!a.exists&&!b.exists)queueSave();else{lsSave();setStatus('Salvo na sua conta')}
+  renderAll()}catch(e){clearTimeout(timer);setStatus('Salvo neste navegador')}}
+
+/* ================= PROPOSTA: UI ================= */
+let R=calc(S.d);
+function setD(bp,from){bp=Math.max(0,Math.min(9900,Math.round(bp)));S.d=bp;if(from!=='in')$('#dIn').value=NF.format(bp/100);if(from!=='range')$('#dRange').value=Math.min(3000,bp);R=calc(S.d);renderProposta();queueSave()}
+function renderProposta(){
+ const g=R.global;
+ $('#vGlobal').textContent=brl(g);$('#vExt').textContent='('+reaisExt(g)+')';
+ $('#vConv').textContent=brl(R.sheets.conv.total);$('#vNconv').textContent=brl(R.sheets.nconv.total);
+ $('#vEf').textContent=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4}).format((1-R.ratio)*100)+'%';
+ $('#vGar').textContent=brl(Math.round(g*0.05));$('#vBdi').textContent=pctF(R.bdi);
+ const pos=Math.max(0,Math.min(100,(R.ratio-0.70)/0.30*100));$('#meMark').style.left=pos+'%';
+ $('#meterTxt').textContent='Sua proposta equivale a '+pctF(R.ratio)+' do valor orçado pela Prefeitura.';
+ const al=[];
+ if(R.ratio<0.75)al.push('<b>Abaixo de 75% do orçado.</b> A Prefeitura vai abrir diligência e pedir que você demonstre a exequibilidade dos preços (itens 9.3 e 9.5).');
+ if(R.ratio<0.85)al.push('<b>Garantia adicional de '+brl(Math.round(ESTIMADO*0.85)-g)+'</b>, por ficar abaixo de 85% do orçado, além da garantia de execução de 5% (itens 9.6 e 15.2).');
+ else al.push('Acima de 85% do orçado: só a garantia de execução de 5% ('+brl(Math.round(g*0.05))+'), sem garantia adicional (item 15.1).');
+ if(Math.abs(R.bdi-bdiVal(BDI_ORG))>0.00005)al.push('BDI da empresa ('+pctF(R.bdi)+') diferente do da Prefeitura (21,25%). Os preços não mudam; muda o detalhamento entre custo e BDI.');
+ al.push('Na disputa, cada novo lance precisa superar o melhor desconto em pelo menos 0,5 ponto (item 8.7). Próximos degraus a partir de '+pctBP(S.d)+': '+[50,100,150].map(x=>pctBP(S.d+x)).join(', ')+'.');
+ al.push('A proposta inicial na BLL é só o percentual. Este caderno é para a proposta final, depois dos lances (itens 8.2.1 e 11).');
+ $('#alerts').innerHTML='<h3>O que este desconto implica</h3><ul>'+al.map(a=>'<li>'+a+'</li>').join('')+'</ul>';
+ renderBdi();renderPl()}
+function renderBdi(){
+ $('#bdiTbl').innerHTML='<thead><tr><th>Componente</th><th class="n">Prefeitura</th><th class="n">Empresa (%)</th></tr></thead><tbody>'+BDI_LBL.map(([k,l])=>'<tr><td>'+l+' ('+k+')</td><td class="n">'+pctBP(BDI_ORG[k])+'</td><td class="n"><input data-bdi="'+k+'" value="'+NF.format((S.bdi[k]||0)/100)+'" inputmode="decimal" style="width:96px;text-align:right;min-height:36px;padding:4px 8px" aria-label="'+l+'"></td></tr>').join('')+'</tbody>';
+ $('#bdiRes').textContent=pctF(R.bdi);
+ const I=(S.bdi.PIS+S.bdi.COFINS+S.bdi.ISS+S.bdi.CPRB)/100;
+ $('#bdiNote').textContent='Impostos (I) = '+NF.format(I)+'%. Empresas do Simples Nacional ou com desoneração costumam ter PIS, COFINS e CPRB diferentes: confira com seu contador.'}
+function renderPl(){
+ $$('[data-pl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pl===S.pl));
+ if(S.pl==='crono'){$('#plOut').innerHTML=cronoHTML();return}
+ const sh=R.sheets[S.pl];
+ let h='<p class="sub">'+esc(PL[S.pl].titulo)+' · Bancos: '+esc(PL[S.pl].bancos)+'</p><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th>Und</th><th class="n">Quant.</th><th class="n">Unit. Prefeitura</th><th class="n">Unit. proposta</th><th class="n">Total proposta</th><th class="n">Peso</th></tr></thead><tbody>';
+ for(const r of sh.rows){if(r.g){h+='<tr class="g"><td>'+r.item+'</td><td>'+esc(r.desc)+'</td><td></td><td></td><td></td><td></td><td class="n">'+num(r.total)+'</td><td class="n">'+pctF(r.total/sh.total)+'</td></tr>';continue}
+  h+='<tr><td>'+r.item+'</td><td>'+esc(r.desc)+'</td><td>'+esc(r.und)+'</td><td class="n">'+qty(r.qh)+'</td><td class="n">'+num(r.ucOrg)+'</td><td class="n">'+num(r.u)+'</td><td class="n">'+num(r.tot)+'</td><td class="n">'+pctF(r.tot/sh.total)+'</td></tr>'}
+ h+='<tr class="t"><td></td><td>Total geral</td><td></td><td></td><td></td><td></td><td class="n">'+num(sh.total)+'</td><td class="n">100,00%</td></tr></tbody></table></div><p class="k">Total sem BDI '+brl(sh.semBdi)+' · BDI '+brl(sh.vBdi)+'</p>';
+ $('#plOut').innerHTML=h}
+function cronoHTML(){const mx=Math.max(...R.mt);let acc=0;
+ let h='<p class="sub">Desembolso mensal da proposta, mantidos os percentuais do cronograma da Prefeitura.</p><div class="bars" aria-label="Desembolso mensal">'+R.mt.map(v=>'<div style="height:'+(v/mx*80).toFixed(1)+'%"><span>'+(v/1e8).toFixed(2).replace('.',',')+' mi</span></div>').join('')+'</div><div class="barsx">'+MESES.map(m=>'<span>'+m.replace(' dias','d')+'</span>').join('')+'</div>';
+ h+='<div class="scroll" style="margin-top:16px"><table class="crono"><thead><tr><th>Etapa</th><th>Descrição</th><th class="n">Total</th>'+MESES.map(m=>'<th class="n">'+m+'</th>').join('')+'</tr></thead><tbody>';
+ for(const s of R.crono){h+='<tr class="g"><td>'+s.n+'</td><td>'+esc(s.d)+'</td><td class="n">'+num(s.total)+'</td>'+s.m.map(v=>'<td class="n">'+(v?num(v):'')+'</td>').join('')+'</tr>'}
+ h+='<tr class="t"><td></td><td>Custo mensal</td><td class="n">'+num(R.global)+'</td>'+R.mt.map(v=>'<td class="n">'+num(v)+'</td>').join('')+'</tr><tr><td></td><td>Acumulado</td><td></td>'+R.mt.map(v=>{acc+=v;return '<td class="n">'+pctF(acc/R.global)+'</td>'}).join('')+'</tr></tbody></table></div>';return h}
+
+/* ================= DOCUMENTOS: MODELO ÚNICO (HTML e PDF) ================= */
+const V=(k,fb)=>(P[k]&&String(P[k]).trim())||fb||'__________';
+function endCompleto(){return [P.endereco,P.cidade&&(P.cidade+'/'+P.uf),P.cep&&('CEP '+P.cep)].filter(Boolean).join(', ')}
+function localData(){return (S.local||P.cidade||'__________')+', '+dExt(S.data)+'.'}
+const sigRep=()=>({nome:V('repNome'),l:['RG '+V('repRg')+' · CPF '+V('repCpf'),V('repCargo')]});
+const sigRT=()=>({nome:V('rtNome'),l:[V('rtTit')+' · '+V('rtCons')+' nº '+V('rtReg'),'CPF '+V('rtCpf')]});
+const intro=()=>'A empresa '+V('razao')+', inscrita no CNPJ nº '+V('cnpj')+', por intermédio de seu representante legal o(a) Sr(a). '+V('repNome')+', portador(a) da Carteira de Identidade nº '+V('repRg')+' e do CPF nº '+V('repCpf');
+function planTable(key){const sh=R.sheets[key];const head=['Item','Código','Banco','Descrição','Und','Quant.','Unit. sem BDI','M.O. c/BDI','MAT. c/BDI','Unit. c/BDI','Total M.O.','Total MAT.','Total','Peso'];
+ const body=sh.rows.map(r=>r.g?{g:1,c:[r.item,'','',r.desc,'','','','','','','','',num(r.total),pctF(r.total/sh.total)]}:{c:[r.item,r.cod,r.banco,r.desc,r.und,qty(r.qh),num(r.sem),num(r.moN),num(r.matN),num(r.u),num(r.moT),num(r.matT),num(r.tot),pctF(r.tot/sh.total)]});
+ body.push({t:1,c:['','','','Totais','','','','','','',num(sh.moT),num(sh.matT),num(sh.total),'100,00%']});
+ body.push({t:1,c:['','','','Total sem BDI','','','','','','','','',num(sh.semBdi),'']},{t:1,c:['','','','Total do BDI ('+pctF(R.bdi)+')','','','','','','','','',num(sh.vBdi),'']});
+ return {t:'table',head,body,num:[5,6,7,8,9,10,11,12,13],w:{3:'wide'}}}
+function cronoTable(){const head=['Item','Descrição','Total por etapa',...MESES];const body=[];
+ for(const s of R.crono){body.push({g:1,c:[s.n,s.d,num(s.total)+'\n100,00%',...s.m.map(v=>v?num(v)+'\n'+pctF(v/s.total):'')]});
+  for(const i of s.its)body.push({c:[i.n,i.d,num(i.T),...i.v.map((v,k)=>i.pc[k]?num(v)+'\n'+NF.format(i.pc[k])+'%':'')]})}
+ let acc=0;const ac=R.mt.map(v=>{acc+=v;return acc});
+ body.push({t:1,c:['','Custo mensal',num(R.global),...R.mt.map(num)]});
+ body.push({t:1,c:['','Porcentagem','100,00%',...R.mt.map(v=>pctF(v/R.global))]});
+ body.push({t:1,c:['','Custo acumulado','',...ac.map(num)]});
+ body.push({t:1,c:['','Porcentagem acumulada','',...ac.map(v=>pctF(v/R.global))]});
+ return {t:'table',head,body,num:[2,3,4,5,6,7,8,9,10,11,12],w:{1:'wide'}}}
+function planHeader(key){return {t:'kv',rows:[['Obra',OBRA],['Bancos',PL[key].bancos],['BDI e encargos','BDI '+pctF(R.bdi)+' · Encargos sociais não desonerados, embutidos nos preços dos insumos de mão de obra conforme as bases'],['Desconto linear',pctBP(S.d)+' sobre o preço unitário de cada item (item 9.7.1)']]}}
+function docs(){
+ const D=[];
+ D.push({id:'proposta',nome:'Proposta de Preços',an:'Anexo II',o:'p',f:'a4',b:[
+  {t:'h',x:'Proposta de Preços'},{t:'s',x:REF},
+  {t:'p',x:'Objeto: '+OBJETO+'.'},
+  {t:'kv',rows:[['Razão social',V('razao')],['CNPJ',V('cnpj')],['Endereço completo',endCompleto()||'__________'],['Telefone',V('tel')],['E-mail',V('email')]]},
+  {t:'p',b:1,x:'Percentual de Desconto Global Oferecido: '+pctBP(S.d)+' ('+pctExt(S.d)+').'},
+  {t:'p',b:1,x:'Valor Global Resultante (após a aplicação do desconto): '+brl(R.global)+' ('+reaisExt(R.global)+').'},
+  {t:'table',head:['Composição do valor global','Valor orçado','Valor proposto'],body:[{c:['Planilha das vias conveniadas',num(1671985018),num(R.sheets.conv.total)]},{c:['Planilha das vias não conveniadas',num(75183409),num(R.sheets.nconv.total)]},{t:1,c:['Total',num(ESTIMADO),num(R.global)]}],num:[1,2]},
+  {t:'p',x:'Prazo de Execução da Obra: 300 (trezentos) dias corridos, contados da emissão da Ordem de Início de Serviço – OIS.'},
+  {t:'p',x:'A empresa '+V('razao')+' declara que:'},
+  {t:'ul',items:['nos preços estão incluídas todas as despesas e custos diretos e indiretos necessários à execução integral do objeto, inclusive mão de obra, materiais, equipamentos, transporte, mobilização e desmobilização, ensaios, tributos, encargos fiscais, sociais, trabalhistas, previdenciários e comerciais e demais despesas incidentes;','a proposta econômica compreende a integralidade dos custos para atendimento dos direitos trabalhistas assegurados na Constituição Federal, nas leis trabalhistas, nas normas infralegais, nas convenções coletivas de trabalho e nos termos de ajustamento de conduta vigentes na data de apresentação da proposta (item 7.3.1);','o percentual de desconto foi aplicado de forma linear e uniforme sobre os preços unitários de todos os itens da planilha orçamentária estimada pela Administração (item 9.7.1);','a validade desta proposta é de 60 (sessenta) dias;','o prazo de execução do objeto licitado será de acordo com o estabelecido no Edital desta licitação, a contar da emissão da Ordem de Início de Serviço – OIS.']},
+  {t:'p',x:'Acompanham esta proposta: Planilhas Orçamentárias, Cronograma Físico-Financeiro e Planilha de Composição do BDI, adequados ao percentual final de desconto, nos termos do item 9.7 do Edital.'},
+  {t:'r',x:localData()},{t:'sig',s:[sigRep()]}]});
+ D.push({id:'conv',nome:'Planilha orçamentária – vias conveniadas',an:'item 9.7',o:'l',f:'a4',b:[{t:'h',x:PL.conv.titulo},{t:'s',x:REFC},planHeader('conv'),planTable('conv'),{t:'r',x:localData()},{t:'sig',s:[sigRep(),sigRT()]}]});
+ D.push({id:'nconv',nome:'Planilha orçamentária – vias não conveniadas',an:'item 9.7',o:'l',f:'a4',b:[{t:'h',x:PL.nconv.titulo},{t:'s',x:REFC},planHeader('nconv'),planTable('nconv'),{t:'r',x:localData()},{t:'sig',s:[sigRep(),sigRT()]}]});
+ const I=(S.bdi.PIS+S.bdi.COFINS+S.bdi.ISS+S.bdi.CPRB);
+ D.push({id:'bdi',nome:'Composição do BDI',an:'item 9.7',o:'p',f:'a4',b:[{t:'h',x:'Composição dos Benefícios e Despesas Indiretas – BDI'},{t:'s',x:REFC},{t:'kv',rows:[['Obra',OBRA],['Tipo','Construção de Rodovias e Ferrovias · Não desonerado']]},
+  {t:'table',head:['Componente','Sigla','%'],body:[...BDI_LBL.map(([k,l])=>({c:[l,k==='ISS'?'ISSQN':k,pctBP(S.bdi[k]||0)]})),{c:['Impostos (PIS + COFINS + ISSQN + CPRB)','I',pctBP(I)]},{t:1,c:['BDI = (1+AC+S+G+R) × (1+DF) × (1+L) ÷ (1−I) − 1','BDI',pctF(R.bdi)]}],num:[2]},
+  {t:'p',x:'Percentual aplicado sobre o custo direto de todos os itens das planilhas orçamentárias desta proposta, adequadas ao desconto global de '+pctBP(S.d)+'.'},
+  {t:'r',x:localData()},{t:'sig',s:[sigRep(),sigRT()]}]});
+ D.push({id:'crono',nome:'Cronograma físico-financeiro',an:'item 9.7',o:'l',f:'a3',b:[{t:'h',x:'Cronograma Físico-Financeiro'},{t:'s',x:REFC+' · '+OBRA},cronoTable(),{t:'r',x:localData()},{t:'sig',s:[sigRep(),sigRT()]}]});
+ D.push({id:'rt',nome:'Indicação do responsável técnico',an:'Anexo III',o:'p',f:'a4',b:[{t:'h',x:'Declaração de Indicação do Responsável Técnico'},{t:'s',x:REF},
+  {t:'p',x:intro()+', DECLARA, sob as penas da Lei, que o profissional '+V('rtNome')+', '+V('rtCons')+' nº '+V('rtReg')+', detentor do atestado de responsabilidade técnica exigido pela '+REFC+', segundo o qual nos propusemos habilitar neste processo, será o responsável técnico que acompanhará a execução da obra/serviços, caso esta empresa logre vencer a presente licitação. Para tanto, o referido profissional assina em conjunto a presente declaração.'},
+  {t:'p',x:'Por ser expressão da verdade, assino a presente declaração.'},{t:'r',x:localData()},{t:'sig',s:[sigRep(),{nome:V('rtNome'),l:['RG '+V('rtRg')+' · CPF '+V('rtCpf'),'Responsável técnico · '+V('rtCons')+' nº '+V('rtReg')]}]}]});
+ D.push({id:'unif',nome:'Declaração unificada',an:'Anexo IV',o:'p',f:'a4',b:[{t:'h',x:'Declaração'},{t:'s',x:REF},
+  {t:'p',x:intro()+', participante da '+REFC+', DECLARA, sob as penas da Lei:'},
+  {t:'ul',items:['que está ciente e concorda com as condições contidas no Edital e seus anexos, que está ciente de todos os requisitos de habilitação e que a proposta apresentada está em conformidade com as exigências editalícias;','que cumpre os requisitos de habilitação definidos no Edital e que as informações e declarações prestadas são verídicas, responsabilizando-se por sua exatidão, nos termos da Lei Federal nº 14.133/2021;','que inexistem fatos impeditivos para sua habilitação no certame, ciente da obrigatoriedade de declarar ocorrências posteriores;','que a empresa atende às normas relativas à saúde e segurança do trabalho, conforme legislação vigente pertinente ao seu ramo de atividade;','que não emprega menor de 18 anos em trabalho noturno, perigoso ou insalubre e não emprega menor de 16 anos, salvo menor, a partir de 14 anos, na condição de aprendiz, nos termos do Art. 7º, XXXIII, da Constituição Federal;','que não possui, em sua cadeia produtiva, empregados executando trabalho degradante ou forçado, observando o disposto nos incisos III e IV do Art. 1º e no inciso III do Art. 5º da Constituição Federal;','que se compromete a manter, até a execução total do objeto, compatibilidade com as obrigações por ela assumida, com todas as condições exigidas, nos aspectos jurídicos, qualificação técnica e econômico-financeira, bem como de regularidade perante o Fisco, quando das respectivas habilitações, sob pena das sanções cabíveis;','que cumpre as exigências de reserva de cargos para pessoa com deficiência e para reabilitado da Previdência Social, previstas em lei e em outras normas específicas;','que está ciente da obrigação de manter o endereço da empresa atualizado junto ao Município de Penápolis e de que as notificações e comunicações formais decorrentes da emissão da Ordem de Serviço serão efetuadas no endereço informado, sendo que, caso a empresa não seja encontrada, será notificada pelo Diário Oficial;','que está ciente e observará as disposições da Lei Federal nº 13.709/2018 – Lei Geral de Proteção de Dados Pessoais – LGPD, e suas alterações, quando do tratamento de dados pessoais e dados pessoais sensíveis a que tenha acesso para o propósito de execução e acompanhamento do Contrato, não podendo divulgá-los, revelá-los, produzi-los, utilizá-los ou deles dar conhecimento a terceiros estranhos à contratação, salvo por força de obrigação legal ou regulatória; e','que atende às regras e normas ABNT e à legislação específica aplicável ao objeto.']},
+  {t:'p',x:'Por ser expressão da verdade, assino a presente declaração.'},{t:'r',x:localData()},{t:'sig',s:[sigRep()]}]});
+ if(S.vis==='sim')D.push({id:'vis',nome:'Atestado de visita técnica (pré-preenchido)',an:'Anexo V',o:'p',f:'a4',b:[{t:'h',x:'Atestado de Visita Técnica'},{t:'s',x:'Concorrência Eletrônica nº 020/2026 · Edital nº 3316/2026 · Processo SEI nº 3537305.402.00027601/2026-16'},
+  {t:'p',x:'Atestamos, para fins de habilitação, que a empresa '+V('razao')+', inscrita no CNPJ nº '+V('cnpj')+', por intermédio de seu responsável técnico Sr.(a) '+V('rtNome')+', registrado(a) no '+V('rtCons')+' sob nº '+V('rtReg')+', realizou, em '+(dBR(S.visData)||'____/____/2026')+', visita técnica aos locais de execução do objeto da presente licitação, tendo tomado conhecimento das condições e peculiaridades relevantes à execução dos serviços.'},
+  {t:'r',x:'Penápolis, '+(S.visData?dExt(S.visData):'____ de __________ de 2026')+'.'},{t:'sig',s:[{nome:'Engenheiro do Município',l:['Prefeitura Municipal de Penápolis']},{nome:V('rtNome'),l:['Responsável técnico da licitante',V('rtCons')+' nº '+V('rtReg')]}]},
+  {t:'n',x:'Leve este atestado preenchido na visita: ele é assinado pelo engenheiro do Município (item 5.6).'}]});
+ else D.push({id:'vis',nome:'Conhecimento das condições locais e desistência de visita',an:'Anexo VI',o:'p',f:'a4',b:[{t:'h',x:'Declaração de Conhecimento das Condições Locais e de Desistência de Visita Técnica'},{t:'s',x:'Concorrência Eletrônica nº 020/2026 · Edital nº 3316/2026 · Processo SEI nº 3537305.402.00027601/2026-16'},
+  {t:'p',x:'A empresa '+V('razao')+', inscrita no CNPJ nº '+V('cnpj')+', por intermédio de seu responsável técnico, Sr.(a) '+V('rtNome')+', portador(a) do CPF nº '+V('rtCpf')+' e registrado(a) no '+V('rtCons')+' sob nº '+V('rtReg')+', DECLARA, sob as penas da lei, que optou por não realizar a visita técnica aos locais de execução do objeto da presente licitação.'},
+  {t:'p',x:'Declara, ainda, que possui pleno conhecimento e aceitação das condições e peculiaridades dos locais de execução dos serviços, inclusive quanto às características das vias urbanas do Município, condições de acesso e demais circunstâncias que possam interferir na execução do objeto, assumindo integral responsabilidade por essa opção.'},
+  {t:'p',x:'A declarante reconhece que não poderá alegar posteriormente desconhecimento das condições dos locais de execução para fins de solicitação de reequilíbrio econômico-financeiro, aditivos contratuais, prorrogações de prazo, eximição de responsabilidades ou descumprimento das obrigações assumidas, ressalvadas as hipóteses legalmente cabíveis decorrentes de fatos supervenientes e imprevisíveis.'},
+  {t:'p',x:'Por ser expressão da verdade, firma a presente declaração.'},{t:'r',x:localData()},{t:'sig',s:[{nome:V('rtNome'),l:['Responsável técnico',V('rtCons')+' nº '+V('rtReg')]}]}]});
+ D.push({id:'cad',nome:'Cadastro do responsável pela assinatura do contrato',an:'Anexo VII',o:'p',f:'a4',b:[{t:'h',x:'Cadastro do Responsável pela Assinatura do Contrato'},{t:'s',x:REF},{t:'p',x:'Objeto: '+OBJETO+'.'},
+  {t:'kv',rows:[['Contratante','Município de Penápolis'],['Empresa',V('razao')+' · CNPJ '+V('cnpj')],['Nome',V('repNome')],['Cargo',V('repCargo')],['RG',V('repRg')],['CPF',V('repCpf')],['Data de nascimento',dBR(P.repNasc)||'__________'],['Endereço residencial completo',V('repEnd')],['Endereço comercial completo',endCompleto()||'__________'],['Telefones',[P.repTel,P.tel].filter(Boolean).join(' · ')||'__________'],['E-mail institucional',V('repMailI')],['E-mail pessoal',V('repMailP')]]},
+  {t:'n',x:'Se o signatário não tiver poderes de representação pelo contrato social, anexe procuração com poderes específicos (item 10.7.5.3).'},
+  {t:'r',x:localData()},{t:'sig',s:[sigRep()]}]});
+ D.push({id:'equipe',nome:'Relação da equipe técnica indicada',an:'item 10.7.4.5 · sem modelo no edital',o:'p',f:'a4',b:[{t:'h',x:'Relação da Equipe Técnica Indicada'},{t:'s',x:REF},
+  {t:'p',x:intro()+', indica os profissionais abaixo para a execução do objeto, nos termos do item 10.7.4.5 do Edital, comprometendo-se a mantê-los na obra, admitida a substituição por profissionais de experiência equivalente ou superior aprovada pela Administração (item 10.7.4.6).'},
+  {t:'table',head:['Função','Profissional','Formação','Registro','Vínculo'],body:[{c:['Coordenador de obras – responsável técnico',V('rtNome'),V('rtTit'),V('rtCons')+' nº '+V('rtReg'),V('rtVinc')]},{c:['Responsável técnico em segurança do trabalho',V('segNome'),V('segTit'),V('segCons')+' nº '+V('segReg'),V('segVinc')]}],num:[]},
+  {t:'r',x:localData()},{t:'sig',s:[sigRep()]}]});
+ return D}
+
+/* ---------- render HTML ---------- */
+function lhHTML(){const logo=P.logo?'<img alt="" src="'+P.logo+'">':'';return '<div class="lh" style="--brand:'+esc(P.cor||'#00a86b')+'">'+logo+'<div><b>'+esc(V('razao'))+'</b><span>CNPJ '+esc(V('cnpj'))+' · '+esc(endCompleto())+'</span><span>'+esc([P.tel,P.email].filter(Boolean).join(' · '))+'</span></div></div>'}
+function blockHTML(b){switch(b.t){
+ case 'h':return '<h4>'+esc(b.x)+'</h4>';case 's':return '<div class="sb">'+esc(b.x)+'</div>';
+ case 'p':return '<p>'+(b.b?'<b>':'')+esc(b.x)+(b.b?'</b>':'')+'</p>';case 'r':return '<p style="text-align:center;margin-top:18px">'+esc(b.x)+'</p>';
+ case 'n':return '<p class="note">'+esc(b.x)+'</p>';
+ case 'ul':return '<ul>'+b.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>';
+ case 'kv':return '<div class="kv">'+b.rows.map(([k,v])=>'<b>'+esc(k)+':</b><span>'+esc(v)+'</span>').join('')+'</div>';
+ case 'sig':return '<div class="sig">'+b.s.map(s=>'<div><b>'+esc(s.nome)+'</b><br>'+s.l.map(esc).join('<br>')+'</div>').join('')+'</div>';
+ case 'table':return '<div class="scroll"><table><thead><tr>'+b.head.map((h,i)=>'<th'+(b.num.includes(i)?' class="n"':'')+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+b.body.map(r=>'<tr class="'+(r.g?'g':r.t?'t':'')+'">'+r.c.map((c,i)=>'<td'+(b.num.includes(i)?' class="n"':'')+'>'+esc(c).replace(/\n/g,'<br>')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}return ''}
+function docHTML(d){return '<article class="sheet '+(d.o==='l'?'l':'')+'" style="--brand:'+esc(P.cor||'#00a86b')+'">'+lhHTML()+(P.exemplo?'<span class="ex">Dados de exemplo: substitua em Minha empresa</span>':'')+d.b.map(blockHTML).join('')+'</article>'}
+function renderDocs(skipInputs){const D=docs();if(!D.find(d=>d.id===S.sel))S.sel='proposta';
+ $('#docList').innerHTML=D.map(d=>'<div class="doc" aria-current="'+(d.id===S.sel)+'"><input type="checkbox" data-inc="'+d.id+'" '+(S.inc[d.id]===false?'':'checked')+' aria-label="Incluir '+esc(d.nome)+' no PDF"><div><b>'+esc(d.nome)+'</b><small>'+esc(d.an)+'</small></div><button class="sm" data-see="'+d.id+'">'+(d.id===S.sel?'Exibindo':'Ver')+'</button></div>').join('');
+ $('#sheet').innerHTML=docHTML(D.find(d=>d.id===S.sel));
+ $$('[data-vis]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vis===S.vis));$('#visDataL').classList.toggle('hide',S.vis!=='sim');
+ if(skipInputs)return;$('#visData').value=S.visData||'';$('#docLocal').value=S.local||P.cidade||'';$('#docData').value=S.data||''}
+
+/* ---------- PDF (jsPDF + autotable, texto vetorial) ---------- */
+const LIBS={jspdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',at:'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js',xlsx:'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',pdfjs:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',pdfw:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'};
+const loaded={};
+function loadScript(u){return loaded[u]||(loaded[u]=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete loaded[u];ko(new Error('Não consegui carregar '+u))};document.head.appendChild(s)}))}
+const T=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/−/g,'-').replace(/×/g,'x').replace(/÷/g,'/').replace(/[^\x00-\xFF\n]/g,'');
+const hexRgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');const n=parseInt(m?m[1]:'00a86b',16);return [n>>16&255,n>>8&255,n&255]};
+async function buildPdf(list,meta){
+ await loadScript(LIBS.jspdf);await loadScript(LIBS.at);
+ const {jsPDF}=window.jspdf;let pdf=null;const pageDoc=[];const brand=hexRgb(P.cor);
+ const M=18,TOP=36,BOT=18;
+ for(const d of list){
+  if(!pdf)pdf=new jsPDF({unit:'mm',format:d.f,orientation:d.o,compress:true});else pdf.addPage(d.f,d.o);
+  const W=()=>pdf.internal.pageSize.getWidth(),H=()=>pdf.internal.pageSize.getHeight();
+  let y=TOP;const startPage=pdf.getNumberOfPages();
+  const need=h=>{if(y+h>H()-BOT){pdf.addPage(d.f,d.o);y=TOP}};
+  const para=(text,opt={})=>{const fs=opt.fs||10.5,lh=fs*0.43,LHF=lh/(fs*0.352778),x0=M+(opt.ind||0),w=W()-M*2-(opt.ind||0);pdf.setFont('helvetica',opt.b?'bold':'normal');pdf.setFontSize(fs);
+   const lines=pdf.splitTextToSize(T(text),w);let i=0;
+   while(i<lines.length){let avail=Math.floor((H()-BOT-y)/lh);if(avail<1){pdf.addPage(d.f,d.o);y=TOP;avail=Math.floor((H()-BOT-y)/lh)}
+    const ch=lines.slice(i,i+avail);const canJ=ch.slice(0,-1).every(l=>l.trim().includes(' '));
+    if(opt.c)pdf.text(ch,W()/2,y,{align:'center',lineHeightFactor:LHF});
+    else if(opt.j===false||!canJ||ch.length===1)pdf.text(ch,x0,y,{lineHeightFactor:LHF});
+    else pdf.text(ch,x0,y,{align:'justify',maxWidth:w+0.4,lineHeightFactor:LHF});
+    if(opt.bullet&&i===0){pdf.setFillColor(30,30,30);pdf.circle(x0-3,y-1.2,0.6,'F')}
+    y+=ch.length*lh;i+=ch.length}
+   y+=opt.after??2.2};
+  for(const b of d.b){
+   if(b.t==='h'){y+=1;para(b.x,{fs:13,b:1,c:1,after:1.5})}
+   else if(b.t==='s'){para(b.x,{fs:8.5,c:1,after:5})}
+   else if(b.t==='p')para(b.x,{b:b.b});
+   else if(b.t==='r'){const nx=d.b[d.b.indexOf(b)+1];if(nx&&nx.t==='sig'&&y+41>H()-12){pdf.addPage(d.f,d.o);y=TOP}y+=4;para(b.x,{c:1})}
+   else if(b.t==='n'){pdf.setTextColor(80);para(b.x,{fs:8.5,j:false});pdf.setTextColor(0)}
+   else if(b.t==='ul')b.items.forEach(it=>para(it,{ind:6,bullet:1,after:1.4}));
+   else if(b.t==='kv'){pdf.setFontSize(9.5);const kw=Math.min(62,Math.max(...b.rows.map(r=>{pdf.setFont('helvetica','bold');return pdf.getTextWidth(T(r[0])+':')}))+3);
+    for(const [k,v] of b.rows){pdf.setFont('helvetica','normal');const lines=pdf.splitTextToSize(T(v),W()-M*2-kw);need(lines.length*4.1);pdf.setFont('helvetica','bold');pdf.text(T(k)+':',M,y);pdf.setFont('helvetica','normal');pdf.text(lines,M+kw,y);y+=lines.length*4.1+0.8}y+=2}
+   else if(b.t==='sig'){if(y+30>H()-12){pdf.addPage(d.f,d.o);y=TOP}y+=14;const n=b.s.length,cw=(W()-M*2)/n;b.s.forEach((s,i)=>{const cx=M+cw*i+cw/2;pdf.setDrawColor(20);pdf.setLineWidth(0.25);pdf.line(cx-34,y,cx+34,y);pdf.setFont('helvetica','bold');pdf.setFontSize(9.5);pdf.text(T(s.nome),cx,y+4.5,{align:'center'});pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);s.l.forEach((l,j)=>pdf.text(T(l),cx,y+9+j*4,{align:'center'}))});y+=9+Math.max(...b.s.map(s=>s.l.length))*4+4}
+   else if(b.t==='table'){const big=d.f==='a3';const fs=big?6.6:(b.head.length>10?6.2:8.5);
+    const colStyles={};b.num.forEach(i=>colStyles[i]={halign:'right'});if(b.w)Object.keys(b.w).forEach(i=>colStyles[i]=Object.assign(colStyles[i]||{},{cellWidth:d.id==='crono'?62:(d.o==='l'?70:'auto')}));
+    if(b.head.length>10&&d.id!=='crono'){colStyles[0]={cellWidth:9};colStyles[1]={cellWidth:15};colStyles[2]={cellWidth:13};colStyles[4]={cellWidth:9}}
+    pdf.autoTable({startY:y,head:[b.head.map(T)],body:b.body.map(r=>r.c.map(T)),theme:'grid',margin:{top:TOP,bottom:BOT,left:M,right:M},
+     styles:{font:'helvetica',fontSize:fs,cellPadding:big?1:1.1,lineColor:[170,178,174],lineWidth:0.1,textColor:20,overflow:'linebreak',valign:'middle'},
+     headStyles:{fillColor:brand,textColor:255,fontStyle:'bold',halign:'center'},columnStyles:colStyles,
+     didParseCell:c=>{if(c.section==='body'){const r=b.body[c.row.index];if(r&&r.g){c.cell.styles.fontStyle='bold';c.cell.styles.fillColor=[236,243,239]}if(r&&r.t){c.cell.styles.fontStyle='bold';c.cell.styles.fillColor=[245,245,245]}}}});
+    y=pdf.lastAutoTable.finalY+5}
+  }
+  for(let p=startPage;p<=pdf.getNumberOfPages();p++)pageDoc[p]=d}
+ // timbrado e rodapé em todas as páginas
+ const N=pdf.getNumberOfPages();let logoFmt=null;if(P.logo)logoFmt=P.logo.startsWith('data:image/jpeg')?'JPEG':'PNG';
+ for(let p=1;p<=N;p++){pdf.setPage(p);const W=pdf.internal.pageSize.getWidth(),H=pdf.internal.pageSize.getHeight();let tx=M;
+  if(P.logo&&P.logoW&&P.logoH){const h=16,w=Math.min(36,h*P.logoW/P.logoH);try{pdf.addImage(P.logo,logoFmt,M,9,w,w*P.logoH/P.logoW>h?h:w*P.logoH/P.logoW)}catch(e){}tx=M+w+5}
+  pdf.setTextColor(15);pdf.setFont('helvetica','bold');pdf.setFontSize(11.5);pdf.text(T(V('razao')),tx,14);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(8);pdf.setTextColor(70);pdf.text(T('CNPJ '+V('cnpj')+'  ·  '+endCompleto()),tx,19);pdf.text(T([P.tel,P.email].filter(Boolean).join('  ·  ')),tx,23.2);
+  if(P.exemplo){pdf.setFillColor(255,214,224);pdf.rect(W-M-52,9,52,6,'F');pdf.setTextColor(109,15,44);pdf.setFont('helvetica','bold');pdf.setFontSize(7.5);pdf.text('DADOS DE EXEMPLO',W-M-26,13.1,{align:'center'})}
+  pdf.setDrawColor(...brand);pdf.setLineWidth(0.8);pdf.line(M,28,W-M,28);
+  pdf.setLineWidth(0.2);pdf.setDrawColor(190);pdf.line(M,H-12,W-M,H-12);pdf.setFont('helvetica','normal');pdf.setFontSize(7.5);pdf.setTextColor(90);
+  pdf.text(T((meta||'Concorrência Eletrônica nº 020/2026 · Prefeitura Municipal de Penápolis')+'  ·  '+pageDoc[p].nome),M,H-8);pdf.text('Página '+p+' de '+N,W-M,H-8,{align:'right'});pdf.setTextColor(0)}
+ return pdf.output('arraybuffer')}
+async function saveFile(name,data){
+ if(DL==='local'){const blob=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();window.__lastFile={name,size:blob.size};return}
+ if(!DL)throw {code:'unavailable'};const ext=name.split('.').pop();return DL.save({filename:name,data:data instanceof Blob?data:new Blob([data],{type:ext==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})})}
+function fname(base,ext){const r=(P.razao||'empresa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40);return base+'_'+r+'.'+ext}
+async function doPdf(){const btn=$('#btnPdf');const list=docs().filter(d=>S.inc[d.id]!==false);if(!list.length){toast('Marque pelo menos um documento.');return}
+ btn.disabled=true;const old=btn.textContent;btn.innerHTML='<span class="spin"></span> Montando PDF…';
+ try{const buf=await buildPdf(list);await saveFile(fname('Caderno_CE020-2026','pdf'),buf);$('#dlMsg').textContent='PDF com '+list.length+' documentos pronto.'}
+ catch(e){$('#dlMsg').textContent=e&&e.code==='declined'?'Download cancelado.':'Não consegui gerar o PDF: '+(e&&e.message||e&&e.code||'erro')}
+ finally{btn.disabled=false;btn.textContent=old}}
+async function doXlsx(){const btn=$('#btnXlsx');btn.disabled=true;
+ try{await loadScript(LIBS.xlsx);const X=window.XLSX,wb=X.utils.book_new();const n2=c=>Math.round(c)/100;
+  const res=[['Proposta – Concorrência Eletrônica nº 020/2026 – Penápolis/SP'],[],['Empresa',P.razao],['CNPJ',P.cnpj],['Desconto global (%)',S.d/100],['BDI da empresa (%)',Math.round(R.bdi*1e6)/1e4],[],['Planilha','Orçado (R$)','Proposto (R$)'],['Vias conveniadas',16719850.18,n2(R.sheets.conv.total)],['Vias não conveniadas',751834.09,n2(R.sheets.nconv.total)],['Total',17471684.27,n2(R.global)]];
+  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(res),'Resumo');
+  for(const k of ['conv','nconv']){const sh=R.sheets[k];const a=[[PL[k].titulo],['Desconto linear de '+pctBP(S.d)+' sobre o preço unitário de cada item · BDI '+pctF(R.bdi)],[],['Item','Código','Banco','Descrição','Und','Quant.','Unit. sem BDI','M.O. c/BDI','MAT. c/BDI','Unit. c/BDI','Total M.O.','Total MAT.','Total','Unit. c/BDI Prefeitura']];
+   for(const r of sh.rows)a.push(r.g?[r.item,'','',r.desc,'','','','','','','','',n2(r.total)]:[r.item,r.cod,r.banco,r.desc,r.und,r.qh/100,n2(r.sem),n2(r.moN),n2(r.matN),n2(r.u),n2(r.moT),n2(r.matT),n2(r.tot),n2(r.ucOrg)]);
+   a.push([],['','','','Total sem BDI','','','','','','','','',n2(sh.semBdi)],['','','','Total do BDI','','','','','','','','',n2(sh.vBdi)],['','','','Total geral','','','','','','','','',n2(sh.total)]);
+   const ws=X.utils.aoa_to_sheet(a);ws['!cols']=[{wch:6},{wch:12},{wch:11},{wch:60},{wch:7},{wch:12},{wch:12},{wch:11},{wch:11},{wch:12},{wch:14},{wch:14},{wch:15},{wch:13}];X.utils.book_append_sheet(wb,ws,k==='conv'?'Conveniada':'Não conveniada')}
+  const b=[['Componente','Sigla','%'],...BDI_LBL.map(([k,l])=>[l,k,(S.bdi[k]||0)/100]),['BDI resultante','BDI',Math.round(R.bdi*1e6)/1e4]];X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(b),'BDI');
+  const c=[['Item','Descrição','Total',...MESES]];for(const s of R.crono){c.push([s.n,s.d,n2(s.total),...s.m.map(n2)]);for(const i of s.its)c.push([i.n,i.d,n2(i.T),...i.v.map(n2)])}c.push([],['','Custo mensal',n2(R.global),...R.mt.map(n2)]);
+  const wc=X.utils.aoa_to_sheet(c);wc['!cols']=[{wch:6},{wch:60},{wch:15},...MESES.map(()=>({wch:14}))];X.utils.book_append_sheet(wb,wc,'Cronograma');
+  for(const n of wb.SheetNames){const ws=wb.Sheets[n];for(const ref in ws){if(ref[0]==='!')continue;const c=ws[ref];if(c.t==='n'&&!(n!=='Resumo'&&/^F\d/.test(ref)&&n!=='Cronograma'))c.z='#,##0.00'}}
+  const out=X.write(wb,{type:'array',bookType:'xlsx'});await saveFile(fname('Planilhas_CE020-2026','xlsx'),out);$('#dlMsg').textContent='Planilhas em Excel prontas.'}
+ catch(e){$('#dlMsg').textContent=e&&e.code==='declined'?'Download cancelado.':'Não consegui gerar o Excel: '+(e&&e.message||e&&e.code||'erro')}finally{btn.disabled=false}}
+
+/* ================= HABILITAÇÃO ================= */
+function profOk(keys){return keys.every(k=>P[k]&&String(P[k]).trim())}
+function renderCk(){let h='',grp='',done=0;
+ for(const [k,g,nome,ref,tipo,det,link,dias] of CK){const st=S.ck[k]||{};
+  let auto=null;if(tipo==='decl')auto=profOk(['razao','cnpj','repNome','repCpf','repRg','rtNome','rtReg']);if(tipo==='idx')auto=idxPass();if(tipo==='prof')auto=k==='t5'?profOk(['rtNome','rtReg']):profOk(['segNome','segReg']);
+  let ok=(tipo==='decl'||tipo==='idx')?auto:!!st.ok;let val='';
+  if(tipo==='cert'){const v=st.val||'';const valid=v&&v>=SESSAO;ok=!!st.ok&&(!v||valid);val='<div class="val"><label style="display:flex;gap:8px;align-items:center;color:inherit">Válida até <input type="date" data-val="'+k+'" value="'+esc(v)+'"></label>'+(v?(valid?'<span class="ok">Válida na sessão</span>':'<span class="bad">Vence antes da sessão</span>'):'')+(link?'<a href="'+link+'" target="_blank" rel="noopener">Emitir no site oficial</a>':'')+'</div>'}
+  else if(link)val='<div class="val"><a href="'+link+'" target="_blank" rel="noopener">'+(tipo==='cons'?'Consultar antes':'Abrir')+'</a></div>';
+  if(ok)done++;
+  if(g!==grp){grp=g;h+='<div class="grp"><h3>'+esc(g)+'</h3></div>'}
+  const lock=tipo==='decl'||tipo==='idx';
+  h+='<div class="ck"><input type="checkbox" data-ck="'+k+'" '+(ok?'checked':'')+(lock?' disabled':'')+' aria-label="'+esc(nome)+'"><div><b>'+esc(nome)+'</b></div><span class="ref">item '+esc(ref)+'</span>'+(det?'<div class="det">'+esc(det)+'</div>':'')+(lock?'<div class="det">'+(tipo==='decl'?(auto?'Pronta em Documentos.':'Falta preencher dados em Minha empresa.'):(auto?'Índices atendem ao edital.':'Preencha a calculadora abaixo.'))+'</div>':'')+val+'</div>'}
+ $('#ckOut').innerHTML=h;const pc=done/CK.length*100;$('#progBar').style.width=pc+'%';$('#progTxt').textContent=done+' de '+CK.length+' itens prontos';
+ ['AC','RLP','PC','ELP','PL'].forEach(k=>{const e=$('#i'+k);if(document.activeElement!==e)e.value=S.idx[k]||''});renderIdx()}
+function idxVals(){const g=k=>parseNum(S.idx[k]);const AC=g('AC'),RLP=g('RLP')||0,PC=g('PC'),ELP=g('ELP')||0,PL=g('PL');if([AC,PC,PL].some(isNaN))return null;return {LG:(AC+RLP)/(PC+ELP),LC:AC/PC,E:(PC+ELP)/PL,PL}}
+function idxPass(){const v=idxVals();return !!v&&v.LG>=1.5&&v.LC>=1.5&&v.E<=0.5&&v.PL>=1747168.43}
+function renderIdx(){const v=idxVals();if(!v){$('#idxRes').innerHTML='<div><span class="k">Preencha AC, PC e PL para calcular.</span></div>';return}
+ const f=x=>isFinite(x)?x.toFixed(2).replace('.',','):'—';const c=(ok,t)=>'<span class="'+(ok?'ok':'bad')+'">'+t+'</span>';
+ $('#idxRes').innerHTML='<div>Liquidez geral<b>'+f(v.LG)+'</b>'+c(v.LG>=1.5,v.LG>=1.5?'atende (≥ 1,5)':'abaixo de 1,5')+'</div><div>Liquidez corrente<b>'+f(v.LC)+'</b>'+c(v.LC>=1.5,v.LC>=1.5?'atende (≥ 1,5)':'abaixo de 1,5')+'</div><div>Endividamento<b>'+f(v.E)+'</b>'+c(v.E<=0.5,v.E<=0.5?'atende (≤ 0,5)':'acima de 0,5')+'</div><div>Patrimônio líquido<b style="font-size:19px">'+brl(Math.round(v.PL*100))+'</b>'+c(v.PL>=1747168.43,v.PL>=1747168.43?'atende o mínimo':'abaixo do mínimo')+'</div>'}
+
+/* ================= EMPRESA ================= */
+const FS=[
+ ['Empresa',[['razao','Razão social',2],['cnpj','CNPJ'],['ie','Inscrição estadual'],['im','Inscrição municipal'],['endereco','Endereço (rua, número, complemento, bairro)',2],['cidade','Cidade'],['uf','UF'],['cep','CEP'],['tel','Telefone'],['email','E-mail']]],
+ ['Representante legal (assina proposta e declarações)',[['repNome','Nome completo',2],['repCargo','Cargo'],['repRg','RG'],['repCpf','CPF'],['repNasc','Data de nascimento','date'],['repEnd','Endereço residencial completo',2],['repTel','Telefone'],['repMailI','E-mail institucional'],['repMailP','E-mail pessoal']]],
+ ['Responsável técnico – coordenador de obras',[['rtNome','Nome completo',2],['rtTit','Formação'],['rtCons','Conselho'],['rtReg','Número do registro'],['rtCpf','CPF'],['rtRg','RG'],['rtVinc','Vínculo (contrato social, CTPS, contrato de serviço)']]],
+ ['Segurança do trabalho (quadro permanente)',[['segNome','Nome completo',2],['segTit','Formação'],['segCons','Conselho'],['segReg','Número do registro'],['segVinc','Vínculo (CTPS, contrato social, contrato de serviço)']]]];
+const CORES=['#00a86b','#0b5cad','#1b1f3b','#b3122e','#e07a00','#5b2a86','#2f3b35','#0e7c86'];
+function renderPerfil(){let h='';
+ for(const [lg,fs] of FS){h+='<fieldset><legend>'+esc(lg)+'</legend><div class="fgrid">';for(const [k,l,o] of fs){const v=P[k]||'';let extra='';if(k==='cnpj'&&v)extra=cnpjOk(v)?' <span class="ok">válido</span>':' <span class="bad">confira os dígitos</span>';if(/Cpf$/.test(k)&&v)extra=cpfOk(v)?' <span class="ok">válido</span>':' <span class="bad">confira os dígitos</span>';
+  h+='<label class="'+(o===2?'w2':'')+'"><span>'+esc(l)+'<span id="chk-'+k+'">'+extra+'</span></span><input data-p="'+k+'" '+(o==='date'?'type="date"':'')+' value="'+esc(v)+'" autocomplete="off"></label>'}h+='</div></fieldset>'}
+ h+='<fieldset><legend>Identidade visual</legend><div class="logo-row"><div class="logo-prev" id="logoPrev">'+(P.logo?'<img alt="Logo da empresa" src="'+P.logo+'">':'<span class="k" style="color:#555">sem logo</span>')+'</div><div>'+
+  '<label>Enviar o logo da empresa (PNG, JPG ou SVG)<input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>'+
+  '<p class="k" style="margin-top:14px">Ainda não tem logo? Crie um monograma:</p><div class="fgrid"><label>Iniciais<input id="gIni" maxlength="3" value="'+esc(P.gIni||'')+'"></label><label>Forma<select id="gForma">'+['quadrado','círculo','hexágono','faixa'].map(f=>'<option'+(P.gForma===f?' selected':'')+'>'+f+'</option>').join('')+'</select></label></div>'+
+  '<p class="k" style="margin-top:12px">Cor da empresa (usada no logo, na linha do timbrado e nas tabelas)</p><div class="swatches">'+CORES.map(c=>'<button aria-label="Cor '+c+'" aria-pressed="'+(P.cor===c)+'" data-cor="'+c+'" style="background:'+c+'"></button>').join('')+'</div>'+
+  '<div class="actions"><button class="pri" id="gGo">Gerar logo com as iniciais</button><button id="logoDel">Remover logo</button></div></div></div></fieldset>';
+ $('#perfilForm').innerHTML=h;$('#exBanner').classList.toggle('hide',!P.exemplo)}
+function genLogo(){const ini=(($('#gIni').value||'').trim()||(P.razao||'E').split(/\s+/).filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('')).toUpperCase().slice(0,3);const forma=$('#gForma').value,cor=P.cor||'#00a86b';
+ const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d');x.fillStyle=cor;
+ if(forma==='círculo'){x.beginPath();x.arc(200,200,190,0,Math.PI*2);x.fill()}
+ else if(forma==='hexágono'){x.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i-Math.PI/2;x.lineTo(200+190*Math.cos(a),200+190*Math.sin(a))}x.closePath();x.fill()}
+ else if(forma==='faixa'){x.fillRect(10,60,380,280);x.fillStyle='#ffffff';x.fillRect(10,300,380,14);x.fillStyle=cor}
+ else{const r=60;x.beginPath();x.moveTo(10+r,10);x.arcTo(390,10,390,390,r);x.arcTo(390,390,10,390,r);x.arcTo(10,390,10,10,r);x.arcTo(10,10,390,10,r);x.fill()}
+ x.fillStyle='#ffffff';x.textAlign='center';x.textBaseline='middle';const fs=ini.length>2?150:190;x.font='800 '+fs+'px "Schibsted Grotesk", Arial, sans-serif';x.fillText(ini,200,forma==='faixa'?190:212);
+ P.logo=c.toDataURL('image/png');P.logoW=400;P.logoH=400;P.gIni=ini;P.gForma=forma;afterPerfil(true)}
+function readLogo(file){const fr=new FileReader();fr.onload=()=>{const img=new Image();img.onload=()=>{const mx=480,sc=Math.min(1,mx/Math.max(img.width||mx,img.height||mx));const w=Math.max(1,Math.round((img.width||mx)*sc)),h=Math.max(1,Math.round((img.height||mx)*sc));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);let url=c.toDataURL('image/png');if(url.length>180000){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);url=c.toDataURL('image/jpeg',0.86)}P.logo=url;P.logoW=w;P.logoH=h;afterPerfil(true);toast('Logo aplicado aos documentos.')};img.onerror=()=>toast('Não consegui abrir essa imagem.');img.src=fr.result};fr.readAsDataURL(file)}
+function afterPerfil(full){if(full)renderPerfil();queueSave();renderDocs(true);renderCk()}
+
+/* ================= EDITAL ================= */
+function renderEdital(){const t=[['03/11/2026, 14h','Abre o recebimento de propostas e documentos na BLL'],['12/11/2026','Último dia para impugnar ou pedir esclarecimentos (3 dias úteis antes, item 21.1)'],['16/11/2026','Último dia para visita técnica, agendada com a Engenharia: (18) 3654-2589 ou engenharia@penapolis.sp.gov.br (item 5)'],['17/11/2026, 14h','Encerra o envio de propostas e documentos'],['17/11/2026, 14h01','Sessão de disputa: modo aberto, 10 minutos com prorrogações de 2 minutos']];
+ $('#tl').innerHTML=t.map(([a,b])=>'<li><time>'+a+'</time><span>'+esc(b)+'</span></li>').join('');
+ const r=[['Desconto','Linear e uniforme em todos os itens; desconto diferente por item desclassifica (9.7.2)'],['Lances','Diferença mínima de 0,5 ponto; 20 s entre lances do mesmo licitante (8.7 e 8.8)'],['Exequibilidade','Abaixo de 75% do orçado, a Prefeitura pede demonstração (9.3)'],['Garantias','5% de execução; garantia adicional abaixo de 85% do orçado (15.1 e 15.2)'],['Proposta final','Desconto e valor global em algarismos e por extenso; o extenso prevalece (11.3)'],['ME/EPP','Não se aplica: valor acima da receita bruta máxima de EPP (4.2)'],['Validade','Proposta válida por 60 dias (7.5)']];
+ $('#rules').innerHTML=r.map(([a,b])=>'<li><time>'+a+'</time><span>'+esc(b)+'</span></li>').join('');
+ $('#files').innerHTML=FILES.map(([a,b])=>'<li><b>'+esc(a)+'</b> <span class="k">'+esc(b)+'</span></li>').join('');
+ const dt=new Date('2026-11-17T14:01:00-03:00');$('#sessStatus').textContent=(Date.now()>dt.getTime()?'Sessão realizada em 17/11/2026, 14h01':'Sessão de disputa: 17/11/2026, 14h01')}
+
+/* ================= LER OUTRO EDITAL (IA) ================= */
+let aiTextSrc='';
+async function pdfToText(file){await loadScript(LIBS.pdfw);await loadScript(LIBS.pdfjs);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
+ const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;let out='';
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();let line='',lastY=null;for(const it of tc.items){const y=it.transform[5];if(lastY!==null&&Math.abs(y-lastY)>2){out+=line.trim()+'\n';line=''}line+=it.str+(it.hasEOL?'\n':' ');lastY=y}out+=line.trim()+'\n\n';$('#aiFileMsg').textContent='Lendo página '+i+' de '+doc.numPages+'…'}
+ return {text:out,pages:doc.numPages}}
+function pickChunks(t,max=90000){if(t.length<=max)return t;const keys=/HABILITA|DECLARA|PROPOSTA|CERTID|ATESTADO|QUALIFICA|GARANTIA|PRAZO|VISITA|AMOSTRA|MICROEMPRESA|ME\/EPP|SESSÃO|ABERTURA|VALOR ESTIMADO|CRITÉRIO|LANCE|DATA/i;
+ const paras=t.split(/\n{2,}|\n(?=\s*\d+(\.\d+)*\.?\s)/).filter(Boolean);let out=t.slice(0,12000);const used=new Set();
+ paras.forEach((p,i)=>{if(out.length<max&&p&&keys.test(p)&&!used.has(i)){out+='\n'+p;used.add(i)}});return out.slice(0,max)}
+let aiFileObj=null;
+async function runAI(){if(SERVIDOR){const texto=($('#aiText').value||'').trim();if(!aiFileObj&&texto.length<400){$('#aiMsg').textContent='Envie o PDF ou cole o texto completo do edital.';return}const btn=$('#aiGo');btn.disabled=true;$('#aiMsg').innerHTML='<span class="spin"></span> Lendo o edital… (pode levar até 2 minutos)';try{S.ai=await window.LF.lerEdital(aiFileObj?{file:aiFileObj}:{texto});queueSave();renderAI();$('#aiMsg').textContent='Pronto.'}catch(e){$('#aiMsg').textContent='Não consegui ler o edital: '+e.message}finally{btn.disabled=false}return}
+ const text=($('#aiText').value||'').trim()||aiTextSrc;if(!text||text.length<400){$('#aiMsg').textContent='Envie o PDF ou cole o texto completo do edital.';return}
+ if(!SAMPLE){$('#aiMsg').textContent='Leitura por IA indisponível nesta visualização.';return}
+ const btn=$('#aiGo');btn.disabled=true;$('#aiMsg').innerHTML='<span class="spin"></span> Lendo o edital…';
+ const prompt='Você é um especialista em licitações públicas brasileiras (Lei 14.133/2021). Leia o edital abaixo e devolva SOMENTE um objeto JSON válido, sem texto fora dele, neste formato:\n{"orgao":"","numero":"","modalidade":"","criterio":"","plataforma":"","segmento":"bens|serviços|serviços com mão de obra|obras e engenharia|saúde|alimentação|outro","objeto":"resumo em até 40 palavras","valorEstimado":"R$ ... ou não informado","datas":[{"evento":"","quando":""}],"exigencias":[{"grupo":"Jurídica|Fiscal e trabalhista|Econômico-financeira|Técnica|Proposta|Outros","item":"documento exigido, em linguagem direta","ref":"número do item no edital"}],"declaracoes":[{"texto":"conteúdo da declaração exigida, redigido na primeira pessoa da empresa, começando com \\"que\\"","ref":""}],"alertas":["pontos de atenção que costumam desclassificar ou inabilitar, citando o item"],"meEpp":"como o edital trata ME/EPP"}\nUse apenas o que está no edital; quando algo não constar, diga "não informado". Português do Brasil.\n\nEDITAL:\n'+pickChunks(text);
+ try{const v=await SAMPLE.json(prompt,{modelTier:'complex'});if(!v||typeof v!=='object')throw new Error('resposta vazia');S.ai=v;queueSave();renderAI();$('#aiMsg').textContent='Pronto.'}
+ catch(e){$('#aiMsg').textContent=e&&e.code==='rate_limited'?'Muitas leituras seguidas. Tente em alguns minutos.':e&&e.code==='not_granted'?'Permissão da IA não concedida.':'Não consegui ler o edital ('+(e&&(e.message||e.code)||'erro')+').'}finally{btn.disabled=false}}
+function aiDecl(){const v=S.ai;return {id:'ai',nome:'Declaração unificada',an:v.numero||'',o:'p',f:'a4',b:[{t:'h',x:'Declaração'},{t:'s',x:[v.modalidade,v.numero,v.orgao].filter(Boolean).join(' · ')},{t:'p',x:intro()+', para fins de participação no certame acima, DECLARA, sob as penas da Lei:'},{t:'ul',items:(v.declaracoes||[]).map(d=>String(d.texto||'').replace(/\s*$/,'')+(d.ref?' (item '+d.ref+')':'')+';')},{t:'p',x:'Por ser expressão da verdade, assino a presente declaração.'},{t:'r',x:localData()},{t:'sig',s:[sigRep()]}]}}
+function renderAI(){const v=S.ai;if(!v){$('#aiOut').innerHTML='';return}const L=a=>Array.isArray(a)?a:[];
+ const grupos={};L(v.exigencias).forEach(e=>{(grupos[e.grupo||'Outros']=grupos[e.grupo||'Outros']||[]).push(e)});
+ let h='<div class="sec box"><div class="cols"><div><div class="k">'+esc([v.orgao,v.modalidade,v.numero].filter(Boolean).join(' · '))+'</div><h2 style="margin:6px 0 10px">'+esc(v.objeto||'')+'</h2><div class="chips" style="color:var(--emd)">'+[v.criterio,v.plataforma,v.segmento].filter(Boolean).map(x=>'<span class="chip">'+esc(x)+'</span>').join('')+'</div><p class="k" style="margin-top:12px">ME/EPP: '+esc(v.meEpp||'não informado')+'</p></div><div class="green"><div class="k">Valor estimado</div><div class="big" style="font-size:34px;white-space:normal">'+esc(v.valorEstimado||'não informado')+'</div><ul class="tl" style="margin-top:12px">'+L(v.datas).map(d=>'<li style="border-color:#ffffff55"><time>'+esc(d.quando)+'</time><span>'+esc(d.evento)+'</span></li>').join('')+'</ul></div></div>'+(L(v.alertas).length?'<div class="alerts pink"><h3>Pontos de atenção</h3><ul>'+L(v.alertas).map(a=>'<li>'+esc(a)+'</li>').join('')+'</ul></div>':'')+'</div>';
+ h+='<div class="sec"><h2>Checklist deste edital</h2>'+Object.entries(grupos).map(([g,es])=>'<div class="grp"><h3>'+esc(g)+'</h3></div>'+es.map(e=>'<div class="ck"><input type="checkbox" aria-label="'+esc(e.item)+'"><div><b>'+esc(e.item)+'</b></div><span class="ref">'+(e.ref?'item '+esc(e.ref):'')+'</span></div>').join('')).join('')+'</div>';
+ h+='<div class="sec"><h2>Declarações exigidas</h2><p class="sub">'+L(v.declaracoes).length+' declarações encontradas. A IA pode errar: confira cada uma com o edital antes de assinar.</p><div class="actions"><button class="em" id="aiPdf">Baixar declaração unificada em PDF</button></div><div class="sheetwrap"><div id="aiSheet">'+docHTML(aiDecl())+'</div></div></div>';
+ $('#aiOut').innerHTML=h;$('#aiPdf').onclick=async()=>{try{const buf=await buildPdf([aiDecl()],[v.modalidade,v.numero,v.orgao].filter(Boolean).join(' · '));await saveFile(fname('Declaracao_unificada','pdf'),buf);toast('Declaração pronta.')}catch(e){toast(e&&e.code==='declined'?'Download cancelado.':'Não consegui gerar o PDF.')}}}
+
+/* ================= NAVEGAÇÃO E EVENTOS ================= */
+const VIEWS=['oportunidades','alertas','certidoes','plano','painel','proposta','documentos','habilitacao','empresa','edital','novo-edital'];const CE020=['proposta','documentos','habilitacao','edital'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(MODO?'oportunidades':'proposta');$('#band').classList.toggle('hide',!CE020.includes(v));window.dispatchEvent(new CustomEvent('lf:view',{detail:v}));VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));$$('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});const t=$('.tabs').offsetTop;if(window.scrollY>t)window.scrollTo(0,t)}
+function renderAll(){R=calc(S.d);$('#dIn').value=NF.format(S.d/100);$('#dRange').value=Math.min(3000,S.d);renderProposta();renderPerfil();renderDocs();renderCk();renderEdital();renderAI()}
+
+$('#dIn').addEventListener('input',e=>{const v=parseNum(e.target.value);if(!isNaN(v))setD(v*100,'in')});
+$('#dIn').addEventListener('blur',()=>{$('#dIn').value=NF.format(S.d/100)});
+$('#dRange').addEventListener('input',e=>setD(+e.target.value,'range'));
+$('#dUp').onclick=()=>setD(S.d+50);$('#dDn').onclick=()=>setD(S.d-50);
+$('#bdiTbl').addEventListener('change',e=>{const k=e.target.dataset.bdi;if(!k)return;const v=parseNum(e.target.value);S.bdi[k]=isNaN(v)?0:Math.round(v*100);R=calc(S.d);renderProposta();queueSave()});
+$('#bdiReset').onclick=()=>{S.bdi={...BDI_ORG};R=calc(S.d);renderProposta();queueSave()};
+$$('[data-pl]').forEach(b=>b.onclick=()=>{S.pl=b.dataset.pl;renderPl();queueSave()});
+$('#docList').addEventListener('click',e=>{const s=e.target.closest('[data-see]');if(s){S.sel=s.dataset.see;renderDocs();queueSave()}});
+$('#docList').addEventListener('change',e=>{const k=e.target.dataset.inc;if(k){S.inc[k]=e.target.checked;queueSave()}});
+$$('[data-vis]').forEach(b=>b.onclick=()=>{S.vis=b.dataset.vis;S.sel='vis';renderDocs();renderCk();queueSave()});
+$('#visData').onchange=e=>{S.visData=e.target.value;renderDocs();queueSave()};
+$('#docLocal').oninput=e=>{S.local=e.target.value;queueSave();clearTimeout(renderDocs.t);renderDocs.t=setTimeout(()=>renderDocs(true),400)};
+$('#docData').onchange=e=>{S.data=e.target.value;renderDocs();queueSave()};
+$('#btnPdf').onclick=doPdf;$('#btnXlsx').onclick=doXlsx;
+$('#perfilForm').addEventListener('input',e=>{const k=e.target.dataset.p;if(!k)return;P[k]=e.target.value;if(P.exemplo){P.exemplo=false;$('#exBanner').classList.add('hide')}
+ const chk=$('#chk-'+k);if(chk){if(k==='cnpj')chk.innerHTML=P[k]?(cnpjOk(P[k])?' <span class="ok">válido</span>':' <span class="bad">confira os dígitos</span>'):'';if(/Cpf$/.test(k))chk.innerHTML=P[k]?(cpfOk(P[k])?' <span class="ok">válido</span>':' <span class="bad">confira os dígitos</span>'):''}
+ clearTimeout(afterPerfil.t);afterPerfil.t=setTimeout(()=>afterPerfil(false),400)});
+$('#perfilForm').addEventListener('change',e=>{if(e.target.id==='logoFile'&&e.target.files[0])readLogo(e.target.files[0]);if(e.target.id==='gForma'){P.gForma=e.target.value;queueSave()}});
+$('#perfilForm').addEventListener('click',e=>{const c=e.target.closest('[data-cor]');if(c){P.cor=c.dataset.cor;$$('[data-cor]').forEach(b=>b.setAttribute('aria-pressed',b===c));if(P.logo&&P.logoW===400&&P.logoH===400&&P.gIni)genLogo();else afterPerfil(false);return}
+ if(e.target.id==='gGo')genLogo();if(e.target.id==='logoDel'){P.logo=null;P.logoW=P.logoH=0;afterPerfil(true)}});
+$('#btnClear').onclick=()=>{P=structuredClone(BLANK_PERFIL);afterPerfil(true);location.hash='#empresa';toast('Pronto: preencha os dados da sua empresa.')};
+$('#ckOut').addEventListener('change',e=>{const k=e.target.dataset.ck||e.target.dataset.val;if(!k)return;S.ck[k]=S.ck[k]||{};if(e.target.dataset.ck)S.ck[k].ok=e.target.checked;else{S.ck[k].val=e.target.value;if(e.target.value)S.ck[k].ok=true}renderCk();queueSave()});
+['AC','RLP','PC','ELP','PL'].forEach(k=>$('#i'+k).addEventListener('input',e=>{S.idx[k]=e.target.value;renderIdx();queueSave();clearTimeout(renderCk.t);renderCk.t=setTimeout(renderCk,600)}));
+$('#aiFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(SERVIDOR){aiFileObj=f;$('#aiFileMsg').textContent=f.name+' pronto. Toque em Ler edital.';return}$('#aiFileMsg').innerHTML='<span class="spin"></span> Extraindo o texto…';try{const r=await pdfToText(f);aiTextSrc=r.text;$('#aiFileMsg').textContent=r.pages+' páginas lidas ('+Math.round(r.text.length/1000)+' mil caracteres). Agora toque em Ler edital.';if(r.text.trim().length<400)$('#aiFileMsg').textContent='Este PDF parece ser imagem escaneada, sem texto. Cole o texto ao lado.'}catch(err){$('#aiFileMsg').textContent='Não consegui ler este PDF aqui. Cole o texto ao lado.'}};
+$('#aiGo').onclick=runAI;
+window.addEventListener('hashchange',route);
+
+lsLoad();renderAll();route();initCaps();
+window.__app={calc,reaisExt,pctExt,docs,buildPdf,get S(){return S},get P(){return P},perfil(){return P},setD,route,toast,
+ carregar(p,s){P=Object.assign(structuredClone(BLANK_PERFIL),p||{});P.exemplo=false;S=Object.assign(S,s||{});renderAll();route()},
+ mostrarAI(v){S.ai=v;queueSave();renderAI();location.hash='#novo-edital'}};
+}
+</script>
+<script src="/app.js"></script>
+</body>
+</html>

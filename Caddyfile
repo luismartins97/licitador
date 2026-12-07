@@ -1,0 +1,10 @@
+{$DOMINIO} {
+	encode gzip
+	reverse_proxy app:3000
+}
+
+# Endereço dos links de pagamento (abre no navegador, fora do app da Play Store)
+{$DOMINIO_ASSINAR:assinar.localhost} {
+	encode gzip
+	reverse_proxy app:3000
+}
