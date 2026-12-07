@@ -1,6 +1,6 @@
 // Rotinas automáticas: coleta do PNCP, alertas, resumo diário, Instagram, certidões e avisos de fim do teste.
 import { cfg, canaisDisponiveis } from './config.js';
-import { kvGet, kvSet } from './db.js';
+import { q, J, kvGet, kvSet } from './db.js';
 import { coletar, cruzarNovas } from './radar.js';
 import { enviarAlertas } from './notify/alertas.js';
 import { publicarDoDia } from './notify/instagram.js';
@@ -9,6 +9,7 @@ import { rotinaAvisosPlano } from './pagamentos.js';
 import { agoraSP, log } from './util.js';
 
 let ocupado = false;
+let jaTentouNesteBoot = false;
 
 export async function tique() {
   if (ocupado) return;
@@ -16,7 +17,12 @@ export async function tique() {
   try {
     const agora = agoraSP();
     const ult = kvGet('ultima_coleta');
-    if (!ult || Date.now() - Date.parse(ult) >= cfg.pncp.intervaloMin * 60e3) {
+    // Se a última coleta falhou por inteiro (PNCP fora do ar, bloqueio), tenta de novo em 10 minutos.
+    const uc = q('SELECT novas, atualizadas, erros FROM coletas ORDER BY id DESC LIMIT 1').get();
+    const falhou = !!uc && !uc.novas && !uc.atualizadas && J(uc.erros, []).length > 0;
+    const espera = (falhou ? 10 : cfg.pncp.intervaloMin) * 60e3;
+    if (!ult || Date.now() - Date.parse(ult) >= espera || (falhou && !jaTentouNesteBoot)) {
+      jaTentouNesteBoot = true;
       const r = await coletar();
       if (r.novosIds) { const n = cruzarNovas(r.novosIds); log(`[radar] ${n} combinações novas`); }
       await enviarAlertas('imediato');
