@@ -21,10 +21,13 @@ export async function coletar() {
   try {
     const dataFinal = ymd(addDias(new Date(), cfg.pncp.horizonteDias));
     const ufs = cfg.pncp.ufs.length ? cfg.pncp.ufs : [null];
+    log(`[radar] coleta iniciada: modalidades ${cfg.pncp.modalidades.join(', ')}, ${cfg.pncp.tamanhoPagina} por página, 1 chamada a cada ${cfg.pncp.pausaMs / 1000} s`);
     for (const modalidade of cfg.pncp.modalidades) {
+      const antes = novos.length;
       for (const uf of ufs) {
         try {
-          for await (const pagina of contratacoesAbertas({ modalidade, uf, dataFinal })) {
+          const aoFalhar = (pg, e) => { const m = `modalidade ${modalidade}${uf ? ' ' + uf : ''}, página ${pg}: ${e.message}`; erros.push(m); log('[radar] página pulada', m); };
+          for await (const pagina of contratacoesAbertas({ modalidade, uf, dataFinal, aoFalhar })) {
             tx(() => {
               for (const c of pagina) {
                 const r = normalizar(c);
@@ -42,11 +45,11 @@ export async function coletar() {
           erros.push(msg); log('[radar] erro', msg);
         }
       }
+      log(`[radar] modalidade ${modalidade}: ${novos.length - antes} novas até agora`);
     }
     if (cfg.pncp.buscarItens) {
       for (const id of novos.slice(0, cfg.pncp.maxItensPorColeta)) {
         try { await enriquecerItens(id); itens++; } catch { /* itens são um bônus para a busca */ }
-        await sleep(cfg.pncp.pausaMs);
       }
     }
     // Remove encerradas há mais de 30 dias que ninguém marcou como favorita.

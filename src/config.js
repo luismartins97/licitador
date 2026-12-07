@@ -31,7 +31,7 @@ export const cfg = {
     tamanhoPagina: Math.min(50, num(e.PNCP_TAMANHO_PAGINA, 50)),
     buscarItens: e.RADAR_BUSCAR_ITENS !== '0',
     maxItensPorColeta: num(e.RADAR_MAX_ITENS, 400),
-    pausaMs: num(e.PNCP_PAUSA_MS, 300),
+    pausaMs: num(e.PNCP_PAUSA_MS, 5000),
   },
 
   resumoHora: num(e.RESUMO_HORA, 7),

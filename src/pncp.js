@@ -6,40 +6,63 @@ import { sleep, dataPNCP, soDigitos } from './util.js';
 
 const UA = `Licitador/0.2 (+${cfg.appUrl})`;
 
+// O PNCP limita chamadas em rajada (responde 429 depois de ~15 seguidas). Espaçamos todas as chamadas:
+// PNCP_PAUSA_MS é o intervalo mínimo entre duas chamadas (padrão 5 s = 12 por minuto).
+let proximaVez = 0;
+async function aguardaVez() {
+  const agora = Date.now();
+  const espera = Math.max(0, proximaVez - agora);
+  proximaVez = Math.max(agora, proximaVez) + cfg.pncp.pausaMs;
+  if (espera) await sleep(espera);
+}
+
 async function getJSON(url, tentativas = 4) {
   let ultimo;
   for (let i = 0; i < tentativas; i++) {
+    await aguardaVez();
+    let status = 0;
     try {
-      const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': UA }, signal: AbortSignal.timeout(60000) });
+      const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': UA }, signal: AbortSignal.timeout(90000) });
+      status = r.status;
       if (r.status === 204) return null;
       if (r.ok) return await r.json();
-      const corpo = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+      const corpo = (await r.text().catch(() => '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300);
       ultimo = new Error(`PNCP respondeu ${r.status} em ${url}${corpo ? ' · ' + corpo : ''}`);
       if (r.status !== 429 && r.status < 500) throw ultimo;
     } catch (e) {
       ultimo = e;
-      if (/respondeu 4\d\d/.test(e.message) && !/429/.test(e.message)) throw e;
+      if (/respondeu 4\d\d/.test(e.message) && !/respondeu 429/.test(e.message)) throw e;
     }
-    await sleep(1500 * 2 ** i);
+    // 429 (limite de chamadas): espera bem mais antes de tentar de novo
+    await sleep((status === 429 ? 30000 : 3000) * 2 ** i);
   }
   throw ultimo;
 }
 
 /** Contratações com período de recebimento de propostas em aberto, página a página. */
-export async function* contratacoesAbertas({ modalidade, uf, dataFinal }) {
-  for (let pagina = 1; pagina < 2000; pagina++) {
+export async function* contratacoesAbertas({ modalidade, uf, dataFinal, aoFalhar }) {
+  let total = null;
+  for (let pagina = 1; pagina < 4000; pagina++) {
     const u = new URL(cfg.pncp.consulta + '/v1/contratacoes/proposta');
     u.searchParams.set('dataFinal', dataFinal);
     u.searchParams.set('codigoModalidadeContratacao', String(modalidade));
     if (uf) u.searchParams.set('uf', uf);
     u.searchParams.set('pagina', String(pagina));
     u.searchParams.set('tamanhoPagina', String(cfg.pncp.tamanhoPagina));
-    const j = await getJSON(u.toString());
+    let j;
+    try { j = await getJSON(u.toString()); }
+    catch (e) {
+      // Sem saber o total (falha na 1ª página), desiste; depois disso, pula a página e segue.
+      if (total === null) throw e;
+      aoFalhar?.(pagina, e);
+      if (pagina >= total) return;
+      continue;
+    }
     const dados = j?.data || [];
     if (!dados.length) return;
+    if (j.totalPaginas) total = j.totalPaginas;
     yield dados;
-    if (!j.paginasRestantes || (j.totalPaginas && pagina >= j.totalPaginas)) return;
-    await sleep(cfg.pncp.pausaMs);
+    if (!j.paginasRestantes || (total && pagina >= total)) return;
   }
 }
 
