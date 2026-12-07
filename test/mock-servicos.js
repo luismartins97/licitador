@@ -63,7 +63,8 @@ export function iniciarMock(porta) {
     if (!req.query.dataFinal || !mod || !req.query.pagina) return res.status(400).json({ message: 'parâmetros obrigatórios' });
     let todos = gerar(mod, mod === 6 ? 130 : 40);
     if (req.query.uf) todos = todos.filter(c => c.unidadeOrgao.ufSigla === req.query.uf);
-    const tp = Math.min(500, Number(req.query.tamanhoPagina) || 500), pg = Number(req.query.pagina);
+    const tp = Number(req.query.tamanhoPagina) || 10, pg = Number(req.query.pagina);
+    if (![10, 20, 50].includes(tp)) return res.status(400).json({ error: 'Bad Request', message: 'Tamanho de página inválido', status: '400' }); // regra atual do PNCP
     const data = todos.slice((pg - 1) * tp, pg * tp);
     if (!data.length) return res.status(204).end();
     const totalPaginas = Math.ceil(todos.length / tp);

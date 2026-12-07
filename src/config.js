@@ -27,7 +27,8 @@ export const cfg = {
     ufs: lista(e.RADAR_UFS).map(s => s.toUpperCase()),
     horizonteDias: num(e.RADAR_HORIZONTE_DIAS, 120),
     intervaloMin: num(e.RADAR_INTERVALO_MIN, 60),
-    tamanhoPagina: num(e.PNCP_TAMANHO_PAGINA, 500),
+    // O PNCP aceita 10, 20 ou 50 registros por página.
+    tamanhoPagina: Math.min(50, num(e.PNCP_TAMANHO_PAGINA, 50)),
     buscarItens: e.RADAR_BUSCAR_ITENS !== '0',
     maxItensPorColeta: num(e.RADAR_MAX_ITENS, 400),
     pausaMs: num(e.PNCP_PAUSA_MS, 300),

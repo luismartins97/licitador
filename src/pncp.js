@@ -47,11 +47,11 @@ const base = (cnpj, ano, seq) => `${cfg.pncp.api}/v1/orgaos/${soDigitos(cnpj)}/c
 
 export async function itensDaContratacao(cnpj, ano, seq) {
   const todos = [];
-  for (let p = 1; p <= 20; p++) {
-    const j = await getJSON(`${base(cnpj, ano, seq)}/itens?pagina=${p}&tamanhoPagina=500`);
+  for (let p = 1; p <= 40; p++) {
+    const j = await getJSON(`${base(cnpj, ano, seq)}/itens?pagina=${p}&tamanhoPagina=50`);
     const arr = Array.isArray(j) ? j : (j?.data || []);
     todos.push(...arr);
-    if (arr.length < 500) break;
+    if (arr.length < 50) break;
   }
   return todos.map(i => ({
     numero: i.numeroItem, descricao: i.descricao || i.descricaoItem || '', quantidade: i.quantidade,
