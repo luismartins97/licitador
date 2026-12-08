@@ -1,7 +1,7 @@
 // Radar: coleta o PNCP, guarda as oportunidades e cruza com os interesses das empresas.
 import { cfg } from './config.js';
 import { q, tx, J, kvSet } from './db.js';
-import { contratacoesAbertas, itensDaContratacao, normalizar } from './pncp.js';
+import { contratacoesAbertas, contratacoesPublicadas, itensDaContratacao, normalizar } from './pncp.js';
 import { preparaInteresses, avalia } from './match.js';
 import { addDias, ymd, sleep, norm, log } from './util.js';
 
@@ -13,7 +13,11 @@ const SQL_INS = `INSERT INTO oportunidades (${COLS.join(',')}, texto) VALUES (${
 const SQL_UPD = `UPDATE oportunidades SET ${COLS.slice(1).map(c => c + '=?').join(',')}, texto=?, atualizado_em=datetime('now') WHERE id=?`;
 const textoBusca = r => norm(`${r.objeto} ${r.info} ${r.orgao} ${r.municipio} ${r.itens_texto || ''}`);
 
-export async function coletar() {
+/**
+ * modo 'completa': varre todas as licitações com propostas abertas (horas; uma vez por dia).
+ * modo 'rapida': só as publicadas ontem e hoje (minutos; a cada RADAR_INTERVALO_MIN).
+ */
+export async function coletar({ modo = 'completa' } = {}) {
   if (coletando) return { ocupado: true };
   coletando = true;
   const inicio = new Date().toISOString();
@@ -21,17 +25,23 @@ export async function coletar() {
   try {
     const dataFinal = ymd(addDias(new Date(), cfg.pncp.horizonteDias));
     const ufs = cfg.pncp.ufs.length ? cfg.pncp.ufs : [null];
-    log(`[radar] coleta iniciada: modalidades ${cfg.pncp.modalidades.join(', ')}, ${cfg.pncp.tamanhoPagina} por página, 1 chamada a cada ${cfg.pncp.pausaMs / 1000} s`);
+    const hoje = new Date();
+    const fonte = modo === 'rapida'
+      ? a => contratacoesPublicadas({ ...a, dataInicial: ymd(addDias(hoje, -1)), dataFinal: ymd(hoje) })
+      : a => contratacoesAbertas({ ...a, dataFinal });
+    const agoraIso = hoje.toISOString();
+    log(`[radar] coleta ${modo} iniciada: modalidades ${cfg.pncp.modalidades.join(', ')}, ${cfg.pncp.tamanhoPagina} por página, 1 chamada a cada ${cfg.pncp.pausaMs / 1000} s`);
     for (const modalidade of cfg.pncp.modalidades) {
       const antes = novos.length;
       for (const uf of ufs) {
         try {
           const aoFalhar = (pg, e) => { const m = `modalidade ${modalidade}${uf ? ' ' + uf : ''}, página ${pg}: ${e.message}`; erros.push(m); log('[radar] página pulada', m); };
-          for await (const pagina of contratacoesAbertas({ modalidade, uf, dataFinal, aoFalhar })) {
+          for await (const pagina of fonte({ modalidade, uf, aoFalhar })) {
             tx(() => {
               for (const c of pagina) {
                 const r = normalizar(c);
                 if (!r.id) continue;
+                if (modo === 'rapida' && r.encerramento && r.encerramento < agoraIso) continue; // já fechou
                 const ex = q('SELECT atualizado_pncp, itens_texto FROM oportunidades WHERE id=?').get(r.id);
                 if (!ex) { q(SQL_INS).run(...COLS.map(k => r[k]), textoBusca(r)); novos.push(r.id); }
                 else if (ex.atualizado_pncp !== r.atualizado_pncp) {
@@ -55,10 +65,11 @@ export async function coletar() {
     // Remove encerradas há mais de 30 dias que ninguém marcou como favorita.
     q(`DELETE FROM oportunidades WHERE encerramento < ? AND id NOT IN (SELECT oportunidade_id FROM matches WHERE favorito=1)`)
       .run(addDias(new Date(), -30).toISOString());
-    q('INSERT INTO coletas(inicio,fim,novas,atualizadas,itens,erros) VALUES(?,?,?,?,?,?)')
-      .run(inicio, new Date().toISOString(), novos.length, atualizadas, itens, JSON.stringify(erros.slice(0, 30)));
+    q('INSERT INTO coletas(inicio,fim,novas,atualizadas,itens,erros,modo) VALUES(?,?,?,?,?,?,?)')
+      .run(inicio, new Date().toISOString(), novos.length, atualizadas, itens, JSON.stringify(erros.slice(0, 30)), modo);
+    if (modo === 'completa') kvSet('ultima_completa', new Date().toISOString());
     kvSet('ultima_coleta', new Date().toISOString());
-    log(`[radar] coleta: ${novos.length} novas, ${atualizadas} atualizadas, ${itens} com itens, ${erros.length} erros`);
+    log(`[radar] coleta ${modo}: ${novos.length} novas, ${atualizadas} atualizadas, ${itens} com itens, ${erros.length} erros`);
     return { novas: novos.length, atualizadas, itens, erros, novosIds: novos };
   } finally { coletando = false; }
 }

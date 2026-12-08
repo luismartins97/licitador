@@ -6,7 +6,7 @@ Radar de licitações do PNCP, alertas para o licitante, certidões em dia e mon
 
 | Parte | Como funciona |
 |---|---|
-| **Radar do PNCP** | A cada hora consulta a API pública de consultas do PNCP (`/v1/contratacoes/proposta`), guarda as licitações com propostas abertas e busca os itens de cada uma. |
+| **Radar do PNCP** | A cada 30 minutos busca na API pública do PNCP as licitações publicadas ontem e hoje (`/v1/contratacoes/publicacao`); uma vez por dia, de madrugada, varre todas as que estão com propostas abertas (`/v1/contratacoes/proposta`). Respeita os limites do PNCP: 50 registros por página e 12 chamadas por minuto. |
 | **Interesses** | Cada empresa escolhe segmentos prontos (material escolar, pavimentação, merenda, limpeza, informática, saúde…), palavras extras, palavras a ignorar, estados, modalidades e faixa de valor. |
 | **Alertas** | Notificação no celular (Web Push, também no app da Play Store), e-mail, WhatsApp e SMS. A empresa escolhe entre "assim que aparecer" e "resumo diário às 7h". Ninguém recebe a mesma oportunidade duas vezes. |
 | **Link de cada oportunidade** | Toda licitação tem uma página pública (`/o/...`) com prévia bonita no WhatsApp, botão de compartilhar e convite "receba licitações como esta", que já cria a conta com o segmento e o estado daquela licitação. A página `/hoje` lista as do dia por segmento e serve de link da bio do Instagram. |

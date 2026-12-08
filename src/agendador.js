@@ -21,9 +21,14 @@ export async function tique() {
     const uc = q('SELECT novas, atualizadas, erros FROM coletas ORDER BY id DESC LIMIT 1').get();
     const falhou = !!uc && !uc.novas && !uc.atualizadas && J(uc.erros, []).length > 0;
     const espera = (falhou ? 10 : cfg.pncp.intervaloMin) * 60e3;
-    if (!ult || Date.now() - Date.parse(ult) >= espera || (falhou && !jaTentouNesteBoot)) {
+    // Varredura completa: base vazia, ou uma vez por dia na madrugada. No resto do tempo, coleta rápida.
+    const baseVazia = !q('SELECT 1 FROM oportunidades LIMIT 1').get();
+    const madrugada = agora.hora >= cfg.pncp.horaCompleta && agora.hora < cfg.pncp.horaCompleta + 5;
+    const completa = baseVazia || (madrugada && kvGet('coleta_completa_dia') !== agora.data);
+    if (completa || !ult || Date.now() - Date.parse(ult) >= espera || (falhou && !jaTentouNesteBoot)) {
       jaTentouNesteBoot = true;
-      const r = await coletar();
+      if (completa) kvSet('coleta_completa_dia', agora.data);
+      const r = await coletar({ modo: completa ? 'completa' : 'rapida' });
       if (r.novosIds) { const n = cruzarNovas(r.novosIds); log(`[radar] ${n} combinações novas`); }
       await enviarAlertas('imediato');
     }
@@ -50,5 +55,5 @@ export async function tique() {
 export function iniciarAgendador() {
   setTimeout(tique, 10e3);
   setInterval(tique, 60e3);
-  log(`[agendador] ativo: coleta a cada ${cfg.pncp.intervaloMin} min, resumo às ${cfg.resumoHora}h, Instagram às ${cfg.instagram.hora}h`);
+  log(`[agendador] ativo: coleta rápida a cada ${cfg.pncp.intervaloMin} min, completa às ${cfg.pncp.horaCompleta}h, resumo às ${cfg.resumoHora}h, Instagram às ${cfg.instagram.hora}h`);
 }

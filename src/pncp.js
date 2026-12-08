@@ -39,14 +39,12 @@ async function getJSON(url, tentativas = 4) {
   throw ultimo;
 }
 
-/** Contratações com período de recebimento de propostas em aberto, página a página. */
-export async function* contratacoesAbertas({ modalidade, uf, dataFinal, aoFalhar }) {
+/** Percorre um endpoint de consulta paginado do PNCP. Página com erro (depois da 1ª) é pulada. */
+async function* paginas(caminho, params, aoFalhar) {
   let total = null;
   for (let pagina = 1; pagina < 4000; pagina++) {
-    const u = new URL(cfg.pncp.consulta + '/v1/contratacoes/proposta');
-    u.searchParams.set('dataFinal', dataFinal);
-    u.searchParams.set('codigoModalidadeContratacao', String(modalidade));
-    if (uf) u.searchParams.set('uf', uf);
+    const u = new URL(cfg.pncp.consulta + caminho);
+    for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') u.searchParams.set(k, String(v));
     u.searchParams.set('pagina', String(pagina));
     u.searchParams.set('tamanhoPagina', String(cfg.pncp.tamanhoPagina));
     let j;
@@ -65,6 +63,14 @@ export async function* contratacoesAbertas({ modalidade, uf, dataFinal, aoFalhar
     if (!j.paginasRestantes || (total && pagina >= total)) return;
   }
 }
+
+/** Todas as contratações com propostas em aberto (varredura completa, demorada). */
+export const contratacoesAbertas = ({ modalidade, uf, dataFinal, aoFalhar }) =>
+  paginas('/v1/contratacoes/proposta', { dataFinal, codigoModalidadeContratacao: modalidade, uf }, aoFalhar);
+
+/** Contratações publicadas num intervalo de datas (coleta rápida: só o que é novo). */
+export const contratacoesPublicadas = ({ modalidade, uf, dataInicial, dataFinal, aoFalhar }) =>
+  paginas('/v1/contratacoes/publicacao', { dataInicial, dataFinal, codigoModalidadeContratacao: modalidade, uf }, aoFalhar);
 
 const base = (cnpj, ano, seq) => `${cfg.pncp.api}/v1/orgaos/${soDigitos(cnpj)}/compras/${ano}/${seq}`;
 

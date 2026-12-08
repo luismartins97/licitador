@@ -57,6 +57,11 @@ export function iniciarMock(porta) {
   app.use(express.urlencoded({ extended: false }));
   const base = `http://localhost:${porta}`;
 
+  app.get('/pncp/consulta/v1/contratacoes/publicacao', (req, res) => {
+    registro.pncpPublicacao = (registro.pncpPublicacao || 0) + 1;
+    if (!/^\d{8}$/.test(req.query.dataInicial || '') || !/^\d{8}$/.test(req.query.dataFinal || '')) return res.status(400).json({ message: 'datas obrigatórias' });
+    req.url = req.url.replace('/publicacao', '/proposta'); req.query.dataFinal = req.query.dataFinal; return app._router.handle(req, res, () => {});
+  });
   app.get('/pncp/consulta/v1/contratacoes/proposta', (req, res) => {
     registro.pncp++;
     const mod = Number(req.query.codigoModalidadeContratacao);

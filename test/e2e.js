@@ -70,6 +70,9 @@ try {
   const itensOk = q('SELECT COUNT(*) n FROM oportunidades WHERE itens_ok=1').get().n; assert.ok(itensOk > 100);
   const n = cruzarNovas(col.novosIds); assert.ok(n > 0);
   passo(`radar coletou ${col.novas} oportunidades, ${itensOk} com itens, ${n} combinações`);
+  const rap = await coletar({ modo: 'rapida' });
+  assert.equal(rap.erros.length, 0, rap.erros.join(';')); assert.equal(rap.novas, 0, 'nada novo: tudo já estava na base'); assert.ok(registro.pncpPublicacao >= 3);
+  passo('coleta rápida (publicadas ontem e hoje) sem repetir o que já existe');
 
   const mA = q("SELECT o.uf, o.objeto, m.termos FROM matches m JOIN oportunidades o ON o.id=m.oportunidade_id WHERE m.empresa_id=1").all();
   assert.ok(mA.length > 0 && mA.every(x => ['SP', 'MG'].includes(x.uf)));

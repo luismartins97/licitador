@@ -61,6 +61,7 @@ function garanteColunas(tabela, defs) {
   for (const [nome, tipo] of Object.entries(defs)) if (!tem.has(nome)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${nome} ${tipo}`);
 }
 garanteColunas('usuarios', { origem: 'TEXT' });
+garanteColunas('coletas', { modo: 'TEXT' });
 garanteColunas('empresas', {
   plano: 'TEXT', plano_pendente: 'TEXT', plano_status: "TEXT DEFAULT 'teste'", ciclo: 'TEXT', teste_ate: 'TEXT', pago_ate: 'TEXT',
   asaas_cliente: 'TEXT', asaas_assinatura: 'TEXT', uso: "TEXT DEFAULT '{}'", avisos_plano: "TEXT DEFAULT '{}'",
