@@ -31,6 +31,7 @@ const { rotinaDiaria } = await import('../src/certidoes/index.js');
 const { publicarDoDia } = await import('../src/notify/instagram.js');
 const { q } = await import('../src/db.js');
 const { criarRecuperacao } = await import('../src/auth.js');
+const { cfg } = await import('../src/config.js');
 const servidor = await new Promise(ok => { const s = criarApp().listen(APP, () => ok(s)); });
 
 function cliente() {
@@ -262,6 +263,9 @@ try {
   r = await novo('POST', '/api/auth/nova-senha', { token: codigo, senha: 'senha-nova-44' }); assert.equal(r.status, 400, 'o link só vale uma vez');
   r = await C('POST', '/api/auth/entrar', { email: 'carla@merenda.com.br', senha: 'senha-forte-3' }); assert.equal(r.status, 401);
   r = await C('POST', '/api/auth/entrar', { email: 'carla@merenda.com.br', senha: 'senha-nova-33' }); assert.equal(r.status, 200);
+  cfg.email.host = '';
+  r = await novo('POST', '/api/auth/esqueci', { email: 'carla@merenda.com.br' }); assert.equal(r.status, 503); assert.match(r.corpo.erro, /ainda não está ligada\. Escreva para contato@/);
+  cfg.email.host = 'log';
   passo('esqueci minha senha: link de uso único, com prazo, sem revelar quem tem conta');
 
   // Avisos do fim do teste por e-mail (fora do app)

@@ -141,7 +141,7 @@ export function criarApp() {
   }));
   // A resposta é a mesma para e-mail com ou sem conta, e não espera o envio: assim ninguém descobre quem é cliente.
   app.post('/api/auth/esqueci', limiteRecuperacao, ok((req, res) => {
-    if (!cfg.email.host) throw erro(`A recuperação por e-mail ainda não está ligada.${cfg.empresa.contato ? ' Escreva para ' + cfg.empresa.contato + '.' : ' Fale com o suporte.'}`, 503);
+    if (!cfg.email.host) throw erro(`A recuperação por e-mail ainda não está ligada.${cfg.operador.contato ? ' Escreva para ' + cfg.operador.contato + '.' : ' Fale com o suporte.'}`, 503);
     const u = q('SELECT id, email, nome FROM usuarios WHERE email=?').get(String(req.body.email || '').trim().toLowerCase());
     const token = u && criarRecuperacao(u.id);
     if (token) {

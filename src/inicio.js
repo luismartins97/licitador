@@ -16,9 +16,23 @@ const reais = v => brl(v).replace(/,00$/, '');
 const opcoesSeg = sel => Object.entries(SEGMENTOS).map(([id, s]) => `<option value="${id}" ${sel === id ? 'selected' : ''}>${esc(s.nome)}</option>`).join('');
 const opcoesUf = sel => Object.entries(ESTADOS).map(([u, nome]) => `<option value="${slugUf[u]}" ${sel === u ? 'selected' : ''}>${esc(nome)}</option>`).join('');
 
+/** Muitos editais vêm inteiros em maiúsculas: mostra em texto normal, que se lê melhor. */
+const legivel = t => { const l = String(t || '').replace(/[^\p{L}]/gu, ''); return l && l.replace(/[^\p{Lu}]/gu, '').length / l.length > 0.7 ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : t; };
+/** Vitrine do topo: disputas com prazo próximo, de cidades diferentes. Credenciamentos ficam anos abertos e não servem de exemplo. */
+function vitrineTopo(ix) {
+  const agora = Date.now(), cidades = new Set(), r = [];
+  for (const l of ix.linhas) {
+    const dias = l.encerramento ? (Date.parse(l.encerramento) - agora) / 86400e3 : 0;
+    if (!(l.valor >= 5000) || dias < 3 || dias > 60 || !l.segs.length || !/preg|concorr|dispensa/i.test(l.modalidade) || cidades.has(l.municipio)) continue;
+    cidades.add(l.municipio); r.push(l.id);
+    if (r.length === 3) return r;
+  }
+  return ix.linhas.filter(l => l.valor > 0).slice(0, 3).map(l => l.id);
+}
+
 export function cartaoLista(o) {
   const dias = o.encerramento ? Math.ceil((Date.parse(o.encerramento) - Date.now()) / 86400e3) : null;
-  return `<a class="op" href="/o/${slugOp(o)}"><span class="k">${esc(o.modalidade)} · ${esc(o.municipio)}/${esc(o.uf)}</span><h3>${esc(corta(o.objeto, 170))}</h3><span class="k">${esc(o.orgao)}</span>
+  return `<a class="op" href="/o/${slugOp(o)}"><span class="k">${esc(o.modalidade)} · ${esc(o.municipio)}/${esc(o.uf)}</span><h3>${esc(corta(legivel(o.objeto), 170))}</h3><span class="k">${esc(o.orgao)}</span>
 <span class="v">${brl(o.valor)}<small class="${dias != null && dias <= 3 ? 'urg' : ''}">${o.encerramento ? `até ${dataBR(o.encerramento)}` : 'prazo no edital'}</small></span></a>`;
 }
 
@@ -32,7 +46,7 @@ const FAQ = () => [
 
 export async function paginaInicio() {
   const ix = await indice();
-  const recentes = carregar(ix.linhas.filter(l => l.valor > 0).slice(0, 3).map(l => l.id));
+  const recentes = carregar(vitrineTopo(ix));
   const segs = Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome, q: quantas(ix, id) })).filter(s => s.q || !ix.total).sort((a, b) => b.q - a.q);
   const P = Object.values(planos()), faq = FAQ();
   const corpo = `<div class="inicio">
@@ -41,7 +55,7 @@ export async function paginaInicio() {
   <p class="sub">O Licitador procura no PNCP o dia inteiro, avisa no seu celular e deixa certidões e documentos prontos para você disputar.</p>
   <form class="busca" action="/licitacoes" method="get"><label>O que você vende<select name="seg"><option value="">Todos os segmentos</option>${opcoesSeg()}</select></label><label>Onde<select name="uf"><option value="">Brasil inteiro</option>${opcoesUf()}</select></label><button class="btn vivo">Ver licitações</button></form>
   <p class="junto">Quer receber sozinho? <a href="${linkCadastro('', '', 'inicio')}">Teste ${cfg.planos.testeDias} dias grátis</a>, sem cartão.</p></div>
-  <div class="vivas">${recentes.map(o => `<a href="/o/${slugOp(o)}"><span class="k">${esc(o.municipio)}/${esc(o.uf)} · até ${dataBR(o.encerramento) || 'ver edital'}</span><b>${esc(corta(o.objeto, 130))}</b><span class="v">${brl(o.valor)}</span></a>`).join('')}</div>
+  <div class="vivas">${recentes.map(o => `<a href="/o/${slugOp(o)}"><span class="k">${esc(o.municipio)}/${esc(o.uf)} · até ${dataBR(o.encerramento) || 'ver edital'}</span><b>${esc(corta(legivel(o.objeto), 130))}</b><span class="v">${brl(o.valor)}</span></a>`).join('')}</div>
 </div></div>
 <div class="wrap">
   ${ix.total ? `<div class="nums"><div><b>${n(ix.total)}</b>licitações abertas agora</div><div><b>${n(ix.novas)}</b>novas em 24 horas</div><div><b>${n(ix.cidades)}</b>cidades comprando</div></div>` : ''}
@@ -77,7 +91,8 @@ if(app.includes(h)||loja==='play'||document.referrer.startsWith('android-app://'
 const POR_PAGINA = 30;
 export async function paginaLista({ seg = '', uf = '', pagina = 1, logado }) {
   const ix = await indice();
-  const linhas = filtra(ix, seg, uf), total = linhas.length, ultima = Math.max(1, Math.ceil(total / POR_PAGINA));
+  // Primeiro as que são do segmento; depois as que só têm algum item dele. A ordem por data se mantém em cada grupo.
+  const linhas = filtra(ix, seg, uf).sort((a, b) => (seg ? (a.segs[0] !== seg) - (b.segs[0] !== seg) : 0)), total = linhas.length, ultima = Math.max(1, Math.ceil(total / POR_PAGINA));
   if (pagina > ultima) return null;
   const ops = carregar(linhas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(l => l.id));
   const s = seg && SEGMENTOS[seg], de = s ? ` de ${minusculo(s.nome)}` : '', onde = uf ? ` ${noEstado(uf)}` : '';

@@ -90,7 +90,7 @@ th,tr.t td{border-width:1px}
 /* ---------- radar: resumo e cartões ---------- */
 .resumo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .resumo button{display:grid;gap:2px;justify-items:start;text-align:left;padding:16px 18px;border-radius:var(--r);background:var(--bg);box-shadow:var(--sh);font-weight:600;font-size:14px;color:var(--mut)}
-.resumo b{font-size:clamp(26px,4vw,38px);line-height:1;color:var(--ink);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.resumo b{font-size:clamp(26px,4vw,38px);line-height:1;color:var(--ink);font-weight:800;letter-spacing:-.03em}
 .resumo button[aria-pressed=true]{background:var(--noite);border-color:transparent;color:#bfe6d5}
 .resumo button[aria-pressed=true] b{color:var(--vivo)}
 .resumo .quente b{color:var(--badc)}
