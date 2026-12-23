@@ -22,6 +22,7 @@ import * as paginas from './paginas.js';
 import { paginaInicio, paginaLista } from './inicio.js';
 import { ESTADOS, ufDoSlug, urlLista } from './vitrine.js';
 import { slugOp, linkPublico } from './pncp.js';
+import { rotasGestao } from './gestao.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ok = fn => async (req, res) => {
@@ -148,11 +149,11 @@ export function criarApp() {
       const link = `${cfg.appUrl}/app#redefinir=${token}`;
       enviarEmail({
         para: u.email, assunto: 'Crie uma nova senha no MontarX',
-        html: `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
-      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">Crie uma nova senha</div></td></tr>
+        html: `<!doctype html><html><body style="margin:0;background:#f3f5f9;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
+      <tr><td style="background:#0e1524;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">Crie uma nova senha</div></td></tr>
       <tr><td style="padding:16px;font-size:15px">Olá, ${esc(u.nome || '')}. Toque no botão para escolher outra senha. O link vale por 1 hora e só pode ser usado uma vez.</td></tr>
-      <tr><td style="padding:0 16px 16px"><a href="${link}" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Criar nova senha</a></td></tr>
-      <tr><td style="padding:0 16px 16px;font-size:13px;color:#4a5550">Não foi você? Ignore este e-mail: a senha atual continua valendo.</td></tr></table></body></html>`,
+      <tr><td style="padding:0 16px 16px"><a href="${link}" style="background:#23395d;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Criar nova senha</a></td></tr>
+      <tr><td style="padding:0 16px 16px;font-size:13px;color:#4d576b">Não foi você? Ignore este e-mail: a senha atual continua valendo.</td></tr></table></body></html>`,
         texto: `Crie uma nova senha no MontarX: ${link} O link vale por 1 hora. Se não foi você, ignore este e-mail.`,
       }).catch(e => log('recuperação de senha:', e.message));
     }
@@ -314,6 +315,8 @@ export function criarApp() {
     q('UPDATE empresas SET certidoes_cfg=? WHERE id=?').run(JSON.stringify({ renovar }), req.empresa.id);
     res.json({ ok: true });
   }));
+
+  rotasGestao(app, { exigeLogin, ok }); // agenda, sala da sessão, peças e contratos
 
   /* ---------- Plano e assinatura ---------- */
   app.get('/api/plano', exigeLogin, (req, res) => {

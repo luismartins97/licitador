@@ -176,16 +176,16 @@
       const todas = quebra(o.objeto, 46), l = todas.slice(0, 2); if (todas.length > 2) l[1] = l[1].replace(/[\s,.;:]*$/, '') + '…';
       const h = 64 + l.length * 40 + 54; if (y + h > H - 134) break;
       blocos.push(`<g transform="translate(${M},${y})"><rect width="${W - 2 * M}" height="${h}" rx="26" fill="#fff"/>
-        <text x="36" y="46" font-size="25" fill="#4a5550" font-weight="700">${escX(o.modalidade)} · ${escX(o.municipio)}/${o.uf}</text>
-        ${l.map((t, k) => `<text x="36" y="${88 + k * 40}" font-size="31" font-weight="800" fill="#0b0f0d">${escX(t)}</text>`).join('')}
-        <text x="36" y="${88 + (l.length - 1) * 40 + 50}" font-size="26" fill="#0b0f0d">${escX(BRL.format(o.valor))}  ·  propostas até ${new Date(o.encerramento).toLocaleDateString('pt-BR')}</text></g>`);
+        <text x="36" y="46" font-size="25" fill="#4d576b" font-weight="700">${escX(o.modalidade)} · ${escX(o.municipio)}/${o.uf}</text>
+        ${l.map((t, k) => `<text x="36" y="${88 + k * 40}" font-size="31" font-weight="800" fill="#131b2b">${escX(t)}</text>`).join('')}
+        <text x="36" y="${88 + (l.length - 1) * 40 + 50}" font-size="26" fill="#131b2b">${escX(BRL.format(o.valor))}  ·  propostas até ${new Date(o.encerramento).toLocaleDateString('pt-BR')}</text></g>`);
       y += h + 18;
     }
     const d = new Date().toLocaleDateString('pt-BR');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#07231a"/>
-      <text x="${M}" y="99" font-size="36" fill="#fff" font-weight="700">MontarX</text><text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}</text><text x="${M}" y="222" font-size="66" fill="#fff" font-weight="800">Oportunidades do dia</text>
-      <text x="${M}" y="276" font-size="29" fill="#bfe6d5">Licitações abertas no PNCP</text>${blocos.join('')}
-      <rect y="${H - 110}" width="${W}" height="110" fill="#5dffb4"/><text x="${M}" y="${H - 44}" font-size="30" fill="#04140d" font-weight="700">Receba alertas do seu segmento no MontarX</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#0e1524"/>
+      <text x="${M}" y="99" font-size="36" fill="#fff" font-weight="700">MontarX</text><text x="${W - M}" y="99" font-size="30" fill="#c3ccdd" text-anchor="end">${d}</text><text x="${M}" y="222" font-size="66" fill="#fff" font-weight="800">Oportunidades do dia</text>
+      <text x="${M}" y="276" font-size="29" fill="#c3ccdd">Licitações abertas no PNCP</text>${blocos.join('')}
+      <rect y="${H - 110}" width="${W}" height="110" fill="#f0955a"/><text x="${M}" y="${H - 44}" font-size="30" fill="#0e1524" font-weight="700">Receba alertas do seu segmento no MontarX</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 

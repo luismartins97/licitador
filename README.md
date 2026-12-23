@@ -121,6 +121,10 @@ src/notify/            e-mail, WhatsApp, SMS, Instagram e textos dos alertas
 src/certidoes/         provedores (Serpro, Infosimples), leitura de PDF, rotina de vencimento
 src/ia.js              leitura de edital com IA
 src/planos.js          planos, teste grátis e limites de cada plano
+src/gestao.js          agenda, sala da sessão (chat), peças, contratos, lembretes e vigia do PNCP
+src/chat.js            separa as mensagens do chat colado e acha os prazos
+src/prazos.js          dias úteis, feriados nacionais e prazos da Lei 14.133/2021
+public/gestao.js       telas de agenda, chat, peças e contratos
 src/pagamentos.js      cobrança pelo Asaas, webhook e avisos de fim do teste
 src/paginas.js         páginas públicas (/o/..., /hoje), prévia para WhatsApp e páginas legais
 src/notify/push.js     notificações no celular (Web Push)

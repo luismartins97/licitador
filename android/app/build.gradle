@@ -31,10 +31,10 @@ def twaManifest = [
     launchUrl: '/?origem=android', // The start path for the TWA. Must be relative to the domain.
     name: 'MontarX', // The application name.
     launcherName: 'MontarX', // The name shown on the Android Launcher.
-    themeColor: '#0B0F0D', // The color used for the status bar.
-    themeColorDark: '#0B0F0D', // The color used for the dark status bar.
-    navigationColor: '#0B0F0D', // The color used for the navigation bar.
-    navigationColorDark: '#0B0F0D', // The color used for the dark navbar.
+    themeColor: '#131b2b', // The color used for the status bar.
+    themeColorDark: '#131b2b', // The color used for the dark status bar.
+    navigationColor: '#131b2b', // The color used for the navigation bar.
+    navigationColorDark: '#131b2b', // The color used for the dark navbar.
     navigationDividerColor: '#000000', // The navbar divider color.
     navigationDividerColorDark: '#000000', // The dark navbar divider color.
     backgroundColor: '#FFFFFF', // The color used for the splash screen background.

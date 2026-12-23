@@ -22,7 +22,7 @@ for (const [svg, tam, nome] of [
 fs.writeFileSync(path.join(out, 'favicon.svg'), solto);
 
 // Play Store: 512×512, quadrado cheio e sem transparência
-fs.writeFileSync(path.join(raiz, 'loja-play', 'icone-512.png'), await sharp(await buf(cheio, 512)).flatten({ background: '#04140d' }).png().toBuffer());
+fs.writeFileSync(path.join(raiz, 'loja-play', 'icone-512.png'), await sharp(await buf(cheio, 512)).flatten({ background: '#0e1524' }).png().toBuffer());
 
 // Android: refaz cada imagem no mesmo tamanho que o projeto já usa
 const res = path.join(raiz, 'android', 'app', 'src', 'main', 'res');

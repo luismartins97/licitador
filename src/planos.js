@@ -9,25 +9,25 @@ const BASE = {
   essencial: {
     nome: 'Essencial', mensal: 79, anual: 790,
     resumo: 'Para quem vende produtos e quer receber as licitações certas.',
-    itens: ['Radar do PNCP com até 3 segmentos', ALERTAS, 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'],
-    limites: { segmentos: 3, ia: 0, certidoesApi: false },
+    itens: ['Radar do PNCP com até 3 segmentos', ALERTAS, 'Agenda de licitações com lembretes', 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'],
+    limites: { segmentos: 3, ia: 0, certidoesApi: false, gestao: false },
   },
   profissional: {
     nome: 'Profissional', mensal: 149, anual: 1490, destaque: true,
     resumo: 'Para quem disputa toda semana.',
-    itens: ['Tudo do Essencial, com segmentos ilimitados', ['Emissão e renovação automática de certidões', 'certidoesApi'], ['Leitura de edital com IA: 20 por mês', 'ia'], 'Checklist de habilitação e documentos prontos'],
-    limites: { segmentos: 99, ia: 20, certidoesApi: true },
+    itens: ['Tudo do Essencial, com segmentos ilimitados', 'Sala da sessão: chat organizado e prazos com aviso', 'Esclarecimento, impugnação, recurso e contrarrazões', 'Controle de contratos, medições e aditivos', ['Emissão e renovação automática de certidões', 'certidoesApi'], ['Leitura de edital com IA: 20 por mês', 'ia'], 'Checklist de habilitação e documentos prontos'],
+    limites: { segmentos: 99, ia: 20, certidoesApi: true, gestao: true },
   },
   obras: {
     nome: 'Obras', mensal: 249, anual: 2490,
     resumo: 'Para construtoras e empresas de engenharia.',
     itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', ['Leitura de edital com IA: 60 por mês', 'ia'], 'Atendimento prioritário'],
-    limites: { segmentos: 99, ia: 60, certidoesApi: true },
+    limites: { segmentos: 99, ia: 60, certidoesApi: true, gestao: true },
   },
 };
 /** Durante o teste grátis: tudo liberado, com poucas leituras por IA (que têm custo por uso). */
-export const LIMITES_TESTE = { segmentos: 99, ia: 3, certidoesApi: true };
-const SEM_ACESSO = { segmentos: 0, ia: 0, certidoesApi: false };
+export const LIMITES_TESTE = { segmentos: 99, ia: 3, certidoesApi: true, gestao: true };
+const SEM_ACESSO = { segmentos: 0, ia: 0, certidoesApi: false, gestao: false };
 
 /** O que a vitrine pode prometer hoje: só entra como pronto o que está ligado no servidor. */
 function itensDeHoje(itens) {

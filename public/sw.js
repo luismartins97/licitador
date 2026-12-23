@@ -1,6 +1,6 @@
 // Service worker do MontarX: abre sem internet (tela salva), recebe notificações e abre o link certo ao tocar.
-const VERSAO = 'montarx-v6';
-const BASE = ['/app', '/app.js', '/tema.css', '/offline.html', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/badge-96.png',
+const VERSAO = 'montarx-v7';
+const BASE = ['/app', '/app.js', '/gestao.js', '/tema.css', '/offline.html', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/badge-96.png',
   '/fontes/schibsted-grotesk-latin-400-normal.woff2', '/fontes/schibsted-grotesk-latin-600-normal.woff2', '/fontes/schibsted-grotesk-latin-800-normal.woff2'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match(['/', '/app'].includes(u.pathname) ? '/app' : '/offline.html').then(x => x || caches.match('/offline.html'))));
     return;
   }
-  if (u.pathname === '/app.js' || u.pathname === '/tema.css') {
+  if (['/app.js', '/gestao.js', '/tema.css'].includes(u.pathname)) {
     // Código e aparência: a versão nova vem da rede; sem internet, a última salva.
     e.respondWith(fetch(r).then(res => { if (res.ok) { const copia = res.clone(); caches.open(VERSAO).then(c => c.put(r, copia)); } return res; }).catch(() => caches.match(r)));
     return;

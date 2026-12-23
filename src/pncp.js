@@ -100,6 +100,15 @@ export async function arquivosDaContratacao(cnpj, ano, seq) {
   }));
 }
 
+/** Situação atual de uma contratação (para acompanhar as licitações da agenda). */
+export async function consultarCompra(cnpj, ano, seq) {
+  const j = await getJSON(`${cfg.pncp.consulta}/v1/orgaos/${soDigitos(cnpj)}/compras/${ano}/${seq}`, 2);
+  if (!j) throw new Error('O PNCP não devolveu esta contratação');
+  // Número e processo que o órgão usa (o do PNCP é outro).
+  const n = String(j.numeroCompra || '').trim();
+  return { ...normalizar(j), numero: n && !n.includes('/') ? `${n}/${j.anoCompra}` : n, processo: String(j.processo || '').trim() };
+}
+
 export async function baixarArquivo(url) {
   const r = await fetch(url, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(180000) });
   if (!r.ok) throw new Error(`Não consegui baixar o documento (${r.status})`);

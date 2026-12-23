@@ -25,6 +25,7 @@ const OBJETOS = [
 ];
 const NOMES_MOD = { 4: 'Concorrência - Eletrônica', 5: 'Concorrência - Presencial', 6: 'Pregão - Eletrônico', 7: 'Pregão - Presencial', 8: 'Dispensa de Licitação', 12: 'Credenciamento' };
 
+const INICIO = Date.now();
 function gerar(modalidade, n) {
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -33,7 +34,7 @@ function gerar(modalidade, n) {
     const [mun, uf, ibge] = MUNICIPIOS[(k * 7) % MUNICIPIOS.length];
     const cnpj = String(46000000000100 + (k % 50) * 100).padStart(14, '0');
     const seq = k;
-    const enc = new Date(Date.now() + (2 + (k % 40)) * 86400e3);
+    const enc = new Date(INICIO + (2 + (k % 40)) * 86400e3);
     const p = d => d.toISOString().slice(0, 19);
     out.push({
       numeroControlePNCP: `${cnpj}-1-${String(seq).padStart(6, '0')}/2026`, numeroCompra: String(seq), anoCompra: 2026, processo: `PROC-${k}`,
@@ -75,6 +76,13 @@ export function iniciarMock(porta) {
     const totalPaginas = Math.ceil(todos.length / tp);
     res.json({ data, totalRegistros: todos.length, totalPaginas, numeroPagina: pg, paginasRestantes: totalPaginas - pg, empty: false });
   });
+  // Situação atual de uma contratação. registro.compra muda a resposta para testar a vigia da agenda.
+  app.get('/pncp/consulta/v1/orgaos/:cnpj/compras/:ano/:seq', (req, res) => {
+    registro.vigia = (registro.vigia || 0) + 1;
+    const c = [6, 8, 4].flatMap(m => gerar(m, m === 6 ? 130 : 40)).find(x => x.orgaoEntidade.cnpj === req.params.cnpj && String(x.sequencialCompra) === req.params.seq);
+    if (!c) return res.status(404).json({ message: 'não encontrada' });
+    res.json({ ...c, numeroCompra: '77', processo: 'PA 1234/2026', ...(registro.compra || {}) });
+  });
   app.get('/pncp/api/v1/orgaos/:cnpj/compras/:ano/:seq/itens', (req, res) => {
     const k = Number(req.params.seq);
     const lista = OBJETOS[k % OBJETOS.length][1];
@@ -82,7 +90,7 @@ export function iniciarMock(porta) {
   });
   app.get('/pncp/api/v1/orgaos/:cnpj/compras/:ano/:seq/arquivos', (req, res) => {
     const u = `${base}/pncp/api/v1/orgaos/${req.params.cnpj}/compras/${req.params.ano}/${req.params.seq}/arquivos/1`;
-    res.json([{ sequencialDocumento: 1, titulo: 'Edital', tipoDocumentoNome: 'Edital', url: u, uri: u, statusAtivo: true, dataPublicacaoPncp: '2026-11-18T10:00:00' }]);
+    res.json([...(registro.docsExtras || []), { sequencialDocumento: 1, titulo: 'Edital', tipoDocumentoNome: 'Edital', url: u, uri: u, statusAtivo: true, dataPublicacaoPncp: '2026-11-18T10:00:00' }]);
   });
   app.get('/pncp/api/v1/orgaos/:cnpj/compras/:ano/:seq/arquivos/1', (_req, res) => {
     res.setHeader('Content-Type', 'application/pdf');

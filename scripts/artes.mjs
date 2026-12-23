@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { abrir } from './navegador.mjs';
-import { marcaSvg } from '../src/marca.js';
+import { marcaSvg, xSvg } from '../src/marca.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORTA = 3997, B = `http://localhost:${PORTA}`;
@@ -14,7 +14,7 @@ const pasta = p => { const d = path.join(raiz, p); fs.mkdirSync(d, { recursive: 
 const LOJA = pasta('loja-play'), INSTA = pasta('instagram'), MARCA = pasta('marca'), ICONES = pasta('public/icones');
 const grava = (dir, nome, buf) => fs.writeFileSync(path.join(dir, nome), buf);
 const jpg = b => sharp(b).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toBuffer();
-const semAlfa = b => sharp(b).flatten({ background: '#04140d' }).png().toBuffer();
+const semAlfa = b => sharp(b).flatten({ background: '#0e1524' }).png().toBuffer();
 
 /* ---------- 1. fotos do app ---------- */
 const demo = spawn(process.execPath, ['--no-warnings', 'test/demo.js'], { cwd: raiz, env: { ...process.env, DEMO_PORT: String(PORTA), MOCK_PORT: '4011' }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -48,20 +48,21 @@ const uri = Object.fromEntries(Object.entries(tela).map(([k, b]) => [k, 'data:im
 /* ---------- 2. peças ---------- */
 const CSS = [400, 600, 800].map(w => `@font-face{font-family:SG;font-weight:${w};src:url(${B}/fontes/schibsted-grotesk-latin-${w}-normal.woff2)}`).join('') + `
 *{box-sizing:border-box;margin:0}body{font-family:SG;overflow:hidden;color:#fff}svg{display:block}
-.p{position:relative;width:100vw;height:100vh;overflow:hidden;background:linear-gradient(140deg,#0d4733,#04140d 70%)}
-.claro{background:#eef6f2;color:#0a1510}.menta{background:#5dffb4;color:#04140d}
-.aneis{position:absolute;border-radius:50%;background:repeating-radial-gradient(circle,#5dffb42e 0 2px,#0000 2px 110px)}
-.aneis::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 300deg,#5dffb400 0 70%,#5dffb452 99%,#5dffb400)}
-.cel{position:absolute;border-radius:58px;background:#020806;padding:14px;box-shadow:0 50px 90px -30px #000b,0 0 0 2px #ffffff24}.cel img{display:block;width:100%;border-radius:45px}
+.p{position:relative;width:100vw;height:100vh;overflow:hidden;background:linear-gradient(140deg,#24334f,#0e1524 70%)}
+.claro{background:#f1f3f7;color:#131b2b}.menta{background:#f0955a;color:#0e1524}
+.xis{position:absolute;opacity:.13}.xis svg{width:100%;height:auto}.nm{display:inline-flex;align-items:center;white-space:nowrap;letter-spacing:-.03em;line-height:1;font-weight:800}.nm svg{height:.98em;width:auto;margin-left:.05em;overflow:visible}
+.cel{position:absolute;border-radius:58px;background:#05080f;padding:14px;box-shadow:0 50px 90px -30px #000b,0 0 0 2px #ffffff24}.cel img{display:block;width:100%;border-radius:45px}
 h1{font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
-.ig{padding:84px 80px}.ig .topo{display:flex;align-items:center;gap:18px;font-size:34px;font-weight:800;letter-spacing:-.02em}.ig .topo svg{width:66px;height:66px}
+.ig{padding:84px 80px}.ig .topo{font-size:58px}
 .ig h1{font-size:108px;margin-top:70px}.ig .sub{font-size:41px;line-height:1.35;margin-top:34px;opacity:.86;text-wrap:pretty}
 .ig .pe{position:absolute;left:80px;right:80px;bottom:76px;font-size:34px;font-weight:600;line-height:1.35}
-.lin{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:30px 34px;border-radius:26px;background:#fff;color:#0a1510;margin-top:18px;font-size:38px;font-weight:800;line-height:1.2}.lin small{font-size:31px;font-weight:400;color:#51605a;text-align:right;white-space:nowrap}
-.bl{padding:32px 36px;border-radius:28px;background:#ffffff17;margin-top:20px;font-size:35px;line-height:1.35}.bl b{display:block;font-size:46px;color:#5dffb4;letter-spacing:-.02em;margin-bottom:6px}
-.menta .bl{background:#04140d;color:#fff}`;
+.lin{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:30px 34px;border-radius:26px;background:#fff;color:#131b2b;margin-top:18px;font-size:38px;font-weight:800;line-height:1.2}.lin small{font-size:31px;font-weight:400;color:#566075;text-align:right;white-space:nowrap}
+.bl{padding:32px 36px;border-radius:28px;background:#ffffff17;margin-top:20px;font-size:35px;line-height:1.35}.bl b{display:block;font-size:46px;color:#f0955a;letter-spacing:-.02em;margin-bottom:6px}
+.menta .bl{background:#0e1524;color:#fff}`;
 const pag = c => `<head><style>${CSS}</style></head><body>${c}</body>`;
-const logo = (cor = '#fff', id = 'l') => `<div class="topo" style="color:${cor}">${marcaSvg({ id })}MontarX</div>`;
+// No fundo cobre, o X fica em azul-noite e branco: cobre sobre cobre sumiria.
+const nome = (cor = '#fff', id = 'l') => `<span class="nm" style="color:${cor}">Montar${cor === '#0e1524' ? xSvg(id, '#fff', '#0e1524') : xSvg(id)}</span>`;
+const logo = (cor, id) => `<div class="topo">${nome(cor, id)}</div>`;
 const cel = (img, w, extra) => `<div class="cel" style="width:${w}px;${extra}"><img src="${img}"></div>`;
 
 const a = await abrir({ largura: 1080, altura: 1920 });
@@ -73,31 +74,31 @@ const CAPTURAS = [['oportunidades', 'radar', 'As licitações do seu segmento, t
   ['alertas-canais', 'canais', 'O aviso chega no seu celular'], ['certidoes', 'certidoes', 'Certidões em dia, sem planilha'], ['publica', 'publica', 'Mande a licitação para a sua equipe']];
 for (const [i, [nome, t, frase]] of CAPTURAS.entries()) {
   const menta = i % 2 === 1;
-  grava(LOJA, `captura-${i + 1}-${nome}.png`, await semAlfa(await peca(1080, 1920, `<div class="p ${menta ? 'menta' : ''}">${menta ? '' : '<div class="aneis" style="width:1500px;height:1500px;left:-210px;top:360px"></div>'}<h1 style="font-size:84px;padding:88px 80px 0;text-align:center">${frase}</h1><p style="text-align:center;font-size:27px;margin-top:22px;opacity:.75">Tela com dados de exemplo</p>${cel(uri[t], 730, 'left:175px;bottom:-110px')}</div>`)));
+  grava(LOJA, `captura-${i + 1}-${nome}.png`, await semAlfa(await peca(1080, 1920, `<div class="p ${menta ? 'menta' : ''}">${menta ? '' : `<div class="xis" style="width:1500px;left:-210px;top:360px">${xSvg('xg', '#fff')}</div>`}<h1 style="font-size:84px;padding:88px 80px 0;text-align:center">${frase}</h1><p style="text-align:center;font-size:27px;margin-top:22px;opacity:.75">Tela com dados de exemplo</p>${cel(uri[t], 730, 'left:175px;bottom:-110px')}</div>`)));
 }
 // Play Store: destaque 1024×500
-grava(LOJA, 'destaque-1024x500.png', await semAlfa(await peca(1024, 500, `<div class="p"><div class="aneis" style="width:900px;height:900px;right:-190px;top:-200px"></div><div style="position:absolute;left:60px;top:62px;width:92px">${marcaSvg()}</div><h1 style="position:absolute;left:60px;top:186px;font-size:62px;width:520px">A licitação certa acha você</h1><p style="position:absolute;left:62px;top:396px;font-size:24px;color:#cdeadd">Radar do PNCP no seu celular</p>${cel(uri.radar, 290, 'right:84px;top:48px;border-radius:40px;padding:9px')}</div>`)));
+grava(LOJA, 'destaque-1024x500.png', await semAlfa(await peca(1024, 500, `<div class="p"><div class="xis" style="width:900px;right:-190px;top:-200px">${xSvg('xg', '#fff')}</div><div style="position:absolute;left:60px;top:72px;font-size:62px">${nome()}</div><h1 style="position:absolute;left:60px;top:186px;font-size:62px;width:520px">A licitação certa acha você</h1><p style="position:absolute;left:62px;top:396px;font-size:24px;color:#d0d8e6">Radar do PNCP no seu celular</p>${cel(uri.radar, 290, 'right:84px;top:48px;border-radius:40px;padding:9px')}</div>`)));
 // Site: prévia de link 1200×630
-grava(ICONES, 'compartilhar.jpg', await jpg(await peca(1200, 630, `<div class="p"><div class="aneis" style="width:1000px;height:1000px;right:-210px;top:-190px"></div><div style="position:absolute;left:72px;top:70px;display:flex;gap:20px;align-items:center;font-size:44px;font-weight:800;letter-spacing:-.02em"><div style="width:84px">${marcaSvg()}</div>MontarX</div><h1 style="position:absolute;left:72px;top:216px;font-size:76px;width:620px">Licitações abertas para o que a sua empresa vende</h1>${cel(uri.radar, 340, 'right:90px;top:70px;border-radius:46px;padding:10px')}</div>`)));
+grava(ICONES, 'compartilhar.jpg', await jpg(await peca(1200, 630, `<div class="p"><div class="xis" style="width:1000px;right:-210px;top:-190px">${xSvg('xg', '#fff')}</div><div style="position:absolute;left:72px;top:80px;font-size:72px">${nome()}</div><h1 style="position:absolute;left:72px;top:216px;font-size:76px;width:620px">Licitações abertas para o que a sua empresa vende</h1>${cel(uri.radar, 340, 'right:90px;top:70px;border-radius:46px;padding:10px')}</div>`)));
 
 // Instagram: 9 publicações 1080×1350
-const ig = (classe, cor, corpo) => `<div class="p ig ${classe}">${classe ? '' : '<div class="aneis" style="width:1300px;height:1300px;right:-620px;bottom:-560px"></div>'}<div style="position:relative">${logo(cor)}${corpo}</div></div>`;
+const ig = (classe, cor, corpo) => `<div class="p ig ${classe}">${classe ? '' : `<div class="xis" style="width:1000px;right:-360px;bottom:-300px">${xSvg('xg', '#fff')}</div>`}<div style="position:relative">${logo(cor)}${corpo}</div></div>`;
 const POSTS = [
   ['01-a-licitacao-certa', ig('', '#fff', '<h1 style="font-size:138px;margin-top:150px">A licitação certa acha você</h1><p class="sub" style="max-width:760px">O MontarX vigia o PNCP o dia inteiro e avisa no seu celular quando sai algo do seu segmento.</p>')],
-  ['02-mei-pode', ig('menta', '#04140d', '<h1>MEI pode vender para a prefeitura?</h1><h1 style="font-size:190px;margin-top:24px">Pode.</h1><div class="bl"><b>Itens de até R$ 80 mil</b>A regra geral é reservar a disputa para micro e pequenas empresas.</div><div class="bl"><b>Certidão fiscal vencida</b>Quem vence ganha 5 dias úteis, prorrogáveis, para regularizar.</div><p style="font-size:29px;margin-top:26px;font-weight:600">Lei Complementar 123/2006, arts. 43 e 48</p>')],
-  ['03-certidoes', ig('claro', '#0a1510', `<h1 style="font-size:92px;margin-top:56px">Certidões que o edital costuma pedir</h1><div style="margin-top:40px">${[['CND federal', 'vale 180 dias'], ['FGTS (CRF)', 'vale 30 dias'], ['Trabalhista (CNDT)', 'vale 180 dias'], ['Tributos estaduais', 'varia por estado'], ['Tributos municipais', 'varia por cidade'], ['Falência', 'veja o edital']].map(([x, y]) => `<div class="lin">${x}<small>${y}</small></div>`).join('')}</div>`)],
+  ['02-mei-pode', ig('menta', '#0e1524', '<h1>MEI pode vender para a prefeitura?</h1><h1 style="font-size:190px;margin-top:24px">Pode.</h1><div class="bl"><b>Itens de até R$ 80 mil</b>A regra geral é reservar a disputa para micro e pequenas empresas.</div><div class="bl"><b>Certidão fiscal vencida</b>Quem vence ganha 5 dias úteis, prorrogáveis, para regularizar.</div><p style="font-size:29px;margin-top:26px;font-weight:600">Lei Complementar 123/2006, arts. 43 e 48</p>')],
+  ['03-certidoes', ig('claro', '#131b2b', `<h1 style="font-size:92px;margin-top:56px">Certidões que o edital costuma pedir</h1><div style="margin-top:40px">${[['CND federal', 'vale 180 dias'], ['FGTS (CRF)', 'vale 30 dias'], ['Trabalhista (CNDT)', 'vale 180 dias'], ['Tributos estaduais', 'varia por estado'], ['Tributos municipais', 'varia por cidade'], ['Falência', 'veja o edital']].map(([x, y]) => `<div class="lin">${x}<small>${y}</small></div>`).join('')}</div>`)],
   ['04-pregao-dispensa-concorrencia', ig('', '#fff', '<h1 style="font-size:96px">Pregão, dispensa ou concorrência?</h1><div style="margin-top:46px"><div class="bl"><b>Pregão</b>Bens e serviços comuns: material escolar, limpeza, merenda, informática.</div><div class="bl"><b>Dispensa</b>Compras de menor valor ou casos previstos em lei. Costuma ser mais rápida.</div><div class="bl"><b>Concorrência</b>Obras, engenharia e contratações mais complexas.</div></div>')],
-  ['05-prazo', `<div class="p ig menta">${cel(uri.radar, 520, 'right:-40px;bottom:-420px;transform:rotate(-5deg)')}<div style="position:relative">${logo('#04140d')}<h1 style="font-size:112px;margin-top:56px">O prazo não espera você achar o edital</h1><p class="sub" style="max-width:380px;opacity:1;margin-top:60px">No MontarX, o que fecha em 3 dias aparece em destaque.</p><p style="font-size:26px;margin-top:40px">Tela com dados de exemplo</p></div></div>`],
-  ['06-o-que-e-pncp', ig('claro', '#0a1510', '<h1>O que é o PNCP?</h1><p class="sub">O Portal Nacional de Contratações Públicas é onde órgãos públicos divulgam as compras feitas pela Lei 14.133/2021.</p><div style="margin-top:44px"><div class="lin">Prefeituras<small>de todo o país</small></div><div class="lin">Estados<small>e suas secretarias</small></div><div class="lin">Governo federal<small>ministérios e autarquias</small></div></div><p class="pe" style="position:static;margin-top:56px">A consulta é pública e gratuita: pncp.gov.br</p>')],
+  ['05-prazo', `<div class="p ig menta">${cel(uri.radar, 520, 'right:-40px;bottom:-420px;transform:rotate(-5deg)')}<div style="position:relative">${logo('#0e1524')}<h1 style="font-size:112px;margin-top:56px">O prazo não espera você achar o edital</h1><p class="sub" style="max-width:380px;opacity:1;margin-top:60px">No MontarX, o que fecha em 3 dias aparece em destaque.</p><p style="font-size:26px;margin-top:40px">Tela com dados de exemplo</p></div></div>`],
+  ['06-o-que-e-pncp', ig('claro', '#131b2b', '<h1>O que é o PNCP?</h1><p class="sub">O Portal Nacional de Contratações Públicas é onde órgãos públicos divulgam as compras feitas pela Lei 14.133/2021.</p><div style="margin-top:44px"><div class="lin">Prefeituras<small>de todo o país</small></div><div class="lin">Estados<small>e suas secretarias</small></div><div class="lin">Governo federal<small>ministérios e autarquias</small></div></div><p class="pe" style="position:static;margin-top:56px">A consulta é pública e gratuita: pncp.gov.br</p>')],
   ['07-antes-de-enviar', ig('', '#fff', `<h1 style="font-size:98px">Antes de enviar a proposta, confira</h1><div style="margin-top:44px">${['Data e hora limite, no horário de Brasília', 'Validade de cada certidão no dia da sessão', 'Marca, modelo e unidade de cada item', 'Preço com frete, impostos e prazo de entrega', 'Declarações assinadas no sistema do edital'].map((t, i) => `<div class="bl" style="display:flex;gap:28px;align-items:center;padding:26px 34px;font-size:37px"><b style="margin:0;font-size:58px;width:44px;flex:none">${i + 1}</b>${t}</div>`).join('')}</div>`)],
-  ['08-o-que-voce-vende', ig('menta', '#04140d', `<h1 style="font-size:124px">O que a sua empresa vende?</h1><div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:64px">${['Material escolar', 'Merenda', 'Limpeza', 'Informática', 'Uniformes', 'Obras', 'Saúde', 'Combustível', 'Móveis', 'Transporte', 'Gráfica', 'Segurança'].map(t => `<span style="background:#04140d;color:#fff;border-radius:99px;padding:20px 36px;font-size:40px;font-weight:600">${t}</span>`).join('')}</div><p class="pe" style="position:static;margin-top:64px;font-size:42px">Conte nos comentários.<br>Tem licitação para isso.</p>`)],
-  ['09-teste-gratis', `<div class="p ig claro">${cel(uri.certidoes, 520, 'right:-60px;bottom:-250px;transform:rotate(5deg)')}<div style="position:relative">${logo('#0a1510')}<h1 style="font-size:210px;margin-top:80px;line-height:.92">14 dias grátis</h1><p class="sub" style="max-width:420px;margin-top:56px">Radar, alertas, certidões e documentos. Sem cartão.</p><p style="font-size:38px;font-weight:800;margin-top:44px;color:#00704c">Link na bio</p><p style="font-size:26px;margin-top:36px;color:#51605a">Tela com dados de exemplo</p></div></div>`],
+  ['08-o-que-voce-vende', ig('menta', '#0e1524', `<h1 style="font-size:124px">O que a sua empresa vende?</h1><div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:64px">${['Material escolar', 'Merenda', 'Limpeza', 'Informática', 'Uniformes', 'Obras', 'Saúde', 'Combustível', 'Móveis', 'Transporte', 'Gráfica', 'Segurança'].map(t => `<span style="background:#0e1524;color:#fff;border-radius:99px;padding:20px 36px;font-size:40px;font-weight:600">${t}</span>`).join('')}</div><p class="pe" style="position:static;margin-top:64px;font-size:42px">Conte nos comentários.<br>Tem licitação para isso.</p>`)],
+  ['09-teste-gratis', `<div class="p ig claro">${cel(uri.certidoes, 520, 'right:-90px;bottom:-330px;transform:rotate(5deg)')}<div style="position:relative">${logo('#131b2b')}<h1 style="font-size:210px;margin-top:80px;line-height:.92">14 dias grátis</h1><p class="sub" style="max-width:420px;margin-top:56px">Radar, alertas, certidões e documentos. Sem cartão.</p><p style="font-size:38px;font-weight:800;margin-top:44px;color:#274b80">Link na bio</p><p style="font-size:26px;margin-top:36px;color:#566075">Tela com dados de exemplo</p></div></div>`],
 ];
 const prontos = [];
 for (const [nome, html] of POSTS) { const b = await jpg(await peca(1080, 1350, html)); grava(INSTA, nome + '.jpg', b); prontos.push(b); }
 grava(INSTA, 'foto-do-perfil.jpg', await jpg(await peca(1080, 1080, `<div class="p"><div style="position:absolute;inset:170px">${marcaSvg({ fundo: false, escala: 1.25 })}</div></div>`)));
 const ICO = { 'como-funciona': '<path d="M12 12V3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l6.400-6.400"/>', dicas: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.600.500 1 1.200 1 2V16h5v-.100c0-.800.400-1.500 1-2A6 6 0 0 0 12 3z"/>', certidoes: '<path d="M12 3l8 3v5c0 5-3.400 8.500-8 10-4.600-1.500-8-5-8-10V6zM8.500 12l2.500 2.500 4.500-4.500"/>', duvidas: '<path d="M9 9a3 3 0 1 1 4.500 2.600c-.900.500-1.500 1.200-1.500 2.400M12 17.500v.100M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/>' };
-for (const [nome, d] of Object.entries(ICO)) grava(INSTA, `destaque-${nome}.jpg`, await jpg(await peca(1080, 1920, `<div class="p" style="display:grid;place-items:center"><svg viewBox="0 0 24 24" width="420" fill="none" stroke="#5dffb4" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round">${d}</svg></div>`)));
+for (const [nome, d] of Object.entries(ICO)) grava(INSTA, `destaque-${nome}.jpg`, await jpg(await peca(1080, 1920, `<div class="p" style="display:grid;place-items:center"><svg viewBox="0 0 24 24" width="420" fill="none" stroke="#f0955a" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round">${d}</svg></div>`)));
 // Visão do perfil: como as 9 publicações ficam na grade (a mais nova em cima)
 {
   const w = 360, h = 450, g = 6;
@@ -108,7 +109,7 @@ for (const [nome, d] of Object.entries(ICO)) grava(INSTA, `destaque-${nome}.jpg`
 /* ---------- 3. arquivos da logo ---------- */
 fs.writeFileSync(path.join(MARCA, 'simbolo.svg'), marcaSvg());
 grava(MARCA, 'simbolo-1024.png', await sharp(Buffer.from(marcaSvg()), { density: 160 }).resize(1024, 1024).png().toBuffer());
-for (const [nome, fundo, cor] of [['logo-fundo-claro', '#ffffff', '#04140d'], ['logo-fundo-escuro', '#04140d', '#ffffff']]) grava(MARCA, nome + '.png', await peca(1600, 520, `<div style="width:100vw;height:100vh;background:${fundo};color:${cor};display:flex;align-items:center;justify-content:center;gap:52px;font-size:230px;font-weight:800;letter-spacing:-.045em"><div style="width:270px">${marcaSvg()}</div>MontarX</div>`));
+for (const [nome, fundo, cor] of [['logo-fundo-claro', '#ffffff', '#0e1524'], ['logo-fundo-escuro', '#0e1524', '#ffffff']]) grava(MARCA, nome + '.png', await peca(1600, 520, `<div style="width:100vw;height:100vh;background:${fundo};color:${cor};display:flex;align-items:center;justify-content:center;font-size:300px"><span class="nm">Montar${xSvg('lg')}</span></div>`));
 await a.fechar();
 fim();
 console.log('Prontas: loja-play/, instagram/, marca/ e public/icones/compartilhar.jpg');

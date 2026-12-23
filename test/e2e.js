@@ -32,6 +32,8 @@ const { publicarDoDia } = await import('../src/notify/instagram.js');
 const { q } = await import('../src/db.js');
 const { criarRecuperacao } = await import('../src/auth.js');
 const { cfg } = await import('../src/config.js');
+const { rotinaGestao } = await import('../src/gestao.js');
+const { prazoPeca } = await import('../src/prazos.js');
 const servidor = await new Promise(ok => { const s = criarApp().listen(APP, () => ok(s)); });
 
 function cliente() {
@@ -206,6 +208,80 @@ try {
   assert.ok(q("SELECT 1 FROM envios WHERE empresa_id=3 AND canal='push' AND status='ok'").get());
   passo('notificação no celular: inscrição, teste, alerta de oportunidade e limpeza de aparelho desinstalado');
 
+  // Prazos em dias úteis (Lei 14.133/2021), com feriados nacionais
+  for (const [tipo, marco, certo] of [['impugnacao', '2027-01-14', '2027-01-11'], ['esclarecimento', '2027-01-05', '2026-12-30'], ['recurso', '2026-12-23', '2026-12-29'], ['contrarrazao', '2027-02-05', '2027-02-10']]) assert.equal(prazoPeca(tipo, marco), certo, tipo + ' ' + marco);
+  passo('prazos de esclarecimento, impugnação, recurso e contrarrazões em dias úteis, pulando feriados');
+
+  // Agenda
+  const diaSP = n => new Date(Date.now() + n * 86400e3).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const longe = q('SELECT id, cnpj, seq, encerramento FROM oportunidades WHERE encerramento>? ORDER BY encerramento LIMIT 1').get(new Date(Date.now() + 15 * 86400e3).toISOString());
+  r = await B('POST', '/api/agenda', { oportunidade_id: longe.id }); assert.equal(r.status, 200, JSON.stringify(r.corpo)); const doRadar = r.corpo.item.id;
+  assert.equal(r.corpo.item.sessao, longe.encerramento); assert.equal(r.corpo.item.portal, 'BLL Compras');
+  r = await B('POST', '/api/agenda', { oportunidade_id: longe.id }); assert.equal(r.corpo.jaTinha, true); assert.equal(r.corpo.item.id, doRadar);
+  r = await B('POST', '/api/agenda', { obs: 'sem nada' }); assert.equal(r.status, 400);
+  r = await B('POST', '/api/agenda', { municipio: 'Alfa', uf: 'sp', edital: 'Pregão 12/2026', objeto: 'Tapa-buraco', sessao: diaSP(3) + 'T09:00', valor: 1000, valor_vencedor: 800, status: 'enviada', obs: '=1+1' });
+  assert.equal(r.status, 200, JSON.stringify(r.corpo)); const manual = r.corpo.item.id; assert.equal(r.corpo.item.uf, 'SP'); assert.ok(Math.abs(r.corpo.item.desconto - 0.2) < 1e-9);
+  r = await B('PUT', '/api/agenda/' + manual, { status: 'inventado' }); assert.equal(r.status, 400);
+  r = await B('PUT', '/api/agenda/' + manual, { proposta: 790 }); assert.equal(r.corpo.item.proposta, 790);
+  r = await B('GET', '/api/agenda'); assert.equal(r.corpo.itens.length, 2); assert.equal(r.corpo.resumo.semana, 1); assert.equal(r.corpo.resumo.abertas, 2);
+  r = await B('GET', '/api/agenda.csv'); const csv = r.corpo.toString('utf8'); assert.match(r.ct, /csv/); assert.match(csv, /"Município";"Estado"/); assert.match(csv, /"20,00%"/); assert.ok(csv.includes("\"'=1+1\""), 'fórmula vira texto na planilha');
+  r = await C('GET', '/api/agenda'); assert.equal(r.corpo.itens.length, 0);
+  for (const [met, rota, corpo] of [['GET', `/api/agenda/${manual}/sala`], ['PUT', '/api/agenda/' + manual, { obs: 'x' }], ['DELETE', '/api/agenda/' + manual], ['POST', '/api/pecas', { tipo: 'recurso', agenda_id: manual }]]) { r = await C(met, rota, corpo); assert.equal(r.status, 404, met + ' ' + rota); }
+  passo('agenda: do radar e à mão, sem duplicar, status, desconto, planilha segura e isolamento entre empresas');
+
+  // Vigia do PNCP: número do edital, situação, prazo e documento novo
+  const naAgenda = () => q('SELECT * FROM agenda WHERE id=?').get(doRadar);
+  for (let i = 0; i < 50 && !naAgenda().vigia_em; i++) await new Promise(ok => setTimeout(ok, 60));
+  assert.equal(naAgenda().edital, '77/2026', 'número que o órgão usa'); assert.equal(naAgenda().processo, 'PA 1234/2026');
+  const envelhece = () => q("UPDATE agenda SET vigia_em='2020-01-01T00:00:00.000Z' WHERE id=?").run(doRadar);
+  envelhece(); assert.equal(await rotinaGestao({ hora: 10 }), 0, 'sem mudança, sem aviso');
+  const adiada = diaSP(25) + 'T14:00:00'; registro.compra = { situacaoCompraNome: 'Suspensa', dataEncerramentoProposta: adiada }; registro.docsExtras = [{ sequencialDocumento: 9, titulo: 'Errata 1', tipoDocumentoNome: 'Outros Documentos', url: m }];
+  envelhece(); assert.equal(await rotinaGestao({ hora: 10 }), 1); assert.equal(await rotinaGestao({ hora: 10 }), 0, 'não verifica de novo antes da hora');
+  r = await B('GET', `/api/agenda/${doRadar}/sala`); assert.equal(r.corpo.msgs.filter(x => x.tipo === 'pncp').length, 3, JSON.stringify(r.corpo.msgs));
+  assert.equal(new Date(naAgenda().sessao).getTime(), Date.parse(adiada + '-03:00'), 'a data da agenda acompanha o PNCP');
+  delete registro.compra; delete registro.docsExtras;
+  passo('vigia do PNCP: busca o número do edital e avisa mudança de situação, de prazo e documento novo');
+
+  // Chat da sessão
+  await B('PUT', '/api/empresa', { perfil: { razao: 'Pavimenta Oeste Ltda', cnpj: '11.222.333/0001-81' } });
+  const hj = diaSP(0).split('-').reverse().join('/');
+  const chat = `${hj} 08:05:33 - Pregoeiro: Bom dia, senhores licitantes.\n${hj} 08:20:01 - Pregoeiro: Convoco a empresa Pavimenta Oeste Ltda para enviar a proposta ajustada até as 23:59.\n${hj} 08:40:00 - Pregoeiro: Aberto prazo de 30 minutos para manifestação de intenção de recurso.`;
+  r = await B('POST', `/api/agenda/${manual}/chat`, { texto: chat }); assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal(r.corpo.novas, 3); assert.equal(r.corpo.importantes, 2); assert.equal(r.corpo.item.status, 'disputa');
+  const conv = r.corpo.msgs.find(x => x.tipo === 'convocacao'); assert.equal(conv.cita, true); assert.equal(Date.parse(conv.prazo), Date.parse(diaSP(0) + 'T23:59:00-03:00'));
+  assert.equal(Date.parse(r.corpo.msgs.find(x => x.tipo === 'recurso').prazo), Date.parse(diaSP(0) + 'T09:10:00-03:00'));
+  r = await B('POST', `/api/agenda/${manual}/chat`, { texto: chat + `\n${hj} 08:50:00 - Sistema: Fornecedor inabilitado no item 3.` }); assert.equal(r.corpo.novas, 1, 'colar de novo só traz o que é novo');
+  r = await B('GET', '/api/agenda'); assert.equal(r.corpo.itens.find(x => x.id === manual).pendentes, 3);
+  r = await B('POST', `/api/agenda/${manual}/msgs/todas/feito`, {}); r = await B('GET', '/api/agenda'); assert.equal(r.corpo.itens.find(x => x.id === manual).pendentes, 0);
+  passo('chat da sessão: separa convocação, recurso e inabilitação, acha o prazo, reconhece a empresa e não repete');
+
+  // Peças
+  r = await B('POST', '/api/pecas', { tipo: 'recurso', agenda_id: manual, titulo: 'Recurso Alfa', marco: '2026-12-23', campos: { pontos: [{ texto: 'x' }] } }); assert.equal(r.corpo.item.prazo, '2026-12-29'); const peca = r.corpo.item.id;
+  r = await B('PUT', '/api/pecas/' + peca, { marco: '2027-02-05' }); assert.equal(r.corpo.item.prazo, '2027-02-10');
+  r = await B('PUT', '/api/pecas/' + peca, { status: 'protocolada', protocolo: '123' }); assert.equal(r.corpo.item.status, 'protocolada');
+  assert.equal(q('SELECT status FROM agenda WHERE id=?').get(manual).status, 'recurso');
+  r = await B('POST', '/api/pecas', { tipo: 'carta' }); assert.equal(r.status, 400);
+  r = await C('GET', '/api/pecas'); assert.equal(r.corpo.itens.length, 0); r = await C('PUT', '/api/pecas/' + peca, { titulo: 'x' }); assert.equal(r.status, 404);
+  passo('peças: prazo pela data de abertura ou da ata, protocolo muda a agenda para "Em recurso"');
+
+  // Contratos
+  r = await B('POST', '/api/contratos', { numero: '45/2026', orgao: 'Prefeitura Alfa', valor: 612000, inicio: diaSP(-200), fim: diaSP(40), garantia_fim: diaSP(25), reajuste_em: diaSP(120) }); assert.equal(r.status, 200, JSON.stringify(r.corpo)); const ctr = r.corpo.item.id;
+  const lanca = c => B('POST', `/api/contratos/${ctr}/lancamentos`, c);
+  await lanca({ tipo: 'medicao', valor: 150000, pago_em: diaSP(-5) }); await lanca({ tipo: 'medicao', valor: 98000 }); r = await lanca({ tipo: 'aditivo_valor', valor: 60000 });
+  const k = r.corpo.item; assert.deepEqual([k.valorAtual, k.medido, k.recebido, k.aReceber, k.saldo], [672000, 248000, 150000, 98000, 424000]); assert.ok(Math.abs(k.acrescimoPct - 60 / 612) < 1e-9);
+  assert.equal((await lanca({ tipo: 'medicao', valor: -5 })).status, 400); assert.equal((await lanca({ tipo: 'aditivo_prazo' })).status, 400);
+  r = await C('POST', `/api/contratos/${ctr}/lancamentos`, { tipo: 'medicao', valor: 1 }); assert.equal(r.status, 404);
+  passo('contratos: medições, aditivos, saldo, a receber e percentual de acréscimo');
+
+  // Lembretes: cada um sai uma vez só
+  assert.equal(await rotinaGestao({ hora: 10 }), 0, 'data recém-digitada não gera aviso na hora');
+  q("UPDATE agenda SET avisos='[]' WHERE id=?").run(manual); assert.equal(await rotinaGestao({ hora: 3 }), 0, 'de madrugada não avisa'); assert.equal(await rotinaGestao({ hora: 10 }), 1, 'sessão em 3 dias'); assert.equal(await rotinaGestao({ hora: 10 }), 0);
+  q("UPDATE contratos SET avisos='[]' WHERE id=?").run(ctr); assert.equal(await rotinaGestao({ hora: 10 }), 2, 'fim da vigência e garantia'); assert.equal(await rotinaGestao({ hora: 10 }), 0);
+  q("UPDATE pecas SET avisos='[]', status='rascunho', prazo=? WHERE id=?").run(diaSP(1), peca); assert.equal(await rotinaGestao({ hora: 10 }), 1, 'peça vence amanhã'); assert.equal(await rotinaGestao({ hora: 10 }), 0);
+  await B('POST', `/api/agenda/${manual}/nota`, { texto: 'Mandar a proposta ajustada', prazo: new Date(Date.now() + 20 * 60e3).toISOString() }); assert.equal(await rotinaGestao({ hora: 3 }), 1, 'prazo do chat avisa a qualquer hora'); assert.equal(await rotinaGestao({ hora: 3 }), 0);
+  r = await lanca({ tipo: 'aditivo_prazo', nova_data: diaSP(300) }); assert.equal(r.corpo.item.fimAtual, diaSP(300));
+  assert.ok(q("SELECT 1 FROM envios WHERE empresa_id=2 AND canal='email' AND status='ok'").get());
+  passo('lembretes de sessão, peça, contrato e chat: na hora certa e sem repetir');
+
   // Teste grátis acaba: bloqueia, não manda alerta; assinatura pelo Asaas libera
   q("UPDATE empresas SET teste_ate=? WHERE id=2").run(new Date(Date.now() - 3600e3).toISOString());
   r = await B('GET', '/api/oportunidades'); assert.equal(r.status, 402);
@@ -242,6 +318,8 @@ try {
   r = await C('PUT', '/api/interesses', { segmentos: ['alimentos', 'limpeza', 'uniformes', 'moveis'] }); assert.equal(r.status, 402);
   r = await C('POST', '/api/certidoes/fgts/emitir'); assert.equal(r.status, 402);
   r = await C('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'cortesia'); assert.equal(r.corpo.acesso.plano, 'essencial');
+  r = await C('POST', '/api/agenda', { municipio: 'Beta', objeto: 'Merenda' }); assert.equal(r.status, 200, 'agenda em todos os planos'); const agC = r.corpo.item.id;
+  for (const [met, rota, corpo] of [['POST', '/api/pecas', { tipo: 'recurso' }], ['POST', '/api/contratos', { orgao: 'x' }], ['POST', `/api/agenda/${agC}/chat`, { texto: 'oi' }], ['PUT', '/api/agenda/' + agC, { ronda_min: 30 }]]) { r = await C(met, rota, corpo); assert.equal(r.status, 402, met + ' ' + rota); }
   passo('limites: 3 leituras por IA no teste, 3 segmentos e sem certidão automática no Essencial, cortesia pelo painel');
 
   // Esqueci minha senha
@@ -293,11 +371,13 @@ try {
   passo('aviso de fim do teste por e-mail, uma vez');
 
   // Excluir conta (exigência da Play Store)
+  r = await D('POST', '/api/agenda', { municipio: 'Gama', objeto: 'Limpeza' }); assert.equal(r.status, 200);
   r = await D('POST', '/api/conta/excluir', { senha: 'errada' }); assert.equal(r.status, 401);
   r = await D('POST', '/api/conta/excluir', { senha: 'senha-forte-4' }); assert.equal(r.status, 200);
   r = await D('GET', '/api/eu'); assert.equal(r.status, 401);
   assert.equal(q("SELECT COUNT(*) n FROM usuarios WHERE email='davi@limpeza.com.br'").get().n, 0);
   assert.equal(q('SELECT COUNT(*) n FROM empresas WHERE id=4').get().n, 0);
+  assert.equal(q('SELECT COUNT(*) n FROM agenda WHERE empresa_id=4').get().n, 0);
   passo('exclusão de conta com confirmação de senha apaga usuário, empresa e dados');
   console.log('\nTodos os testes passaram. Prévia do Instagram:', path.join(dir, 'previa.jpg'));
 } finally {

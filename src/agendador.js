@@ -6,6 +6,7 @@ import { enviarAlertas } from './notify/alertas.js';
 import { publicarDoDia } from './notify/instagram.js';
 import { rotinaDiaria } from './certidoes/index.js';
 import { rotinaAvisosPlano } from './pagamentos.js';
+import { rotinaGestao } from './gestao.js';
 import { agoraSP, log } from './util.js';
 
 let ocupado = false;
@@ -55,5 +56,7 @@ export async function tique() {
 export function iniciarAgendador() {
   setTimeout(tique, 10e3);
   setInterval(tique, 60e3);
+  // Separada do radar: a coleta completa demora horas e os avisos de prazo não podem esperar por ela.
+  setInterval(rotinaGestao, 60e3);
   log(`[agendador] ativo: coleta rápida a cada ${cfg.pncp.intervaloMin} min, completa às ${cfg.pncp.horaCompleta}h, resumo às ${cfg.resumoHora}h, Instagram às ${cfg.instagram.hora}h`);
 }

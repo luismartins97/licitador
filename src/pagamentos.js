@@ -150,13 +150,13 @@ export function faturaAberta(empresaId) {
 function emailPlano(nome, titulo, texto) {
   const P = planos();
   const link = `${cfg.checkoutUrl}/app#plano`;
-  const linhas = Object.values(P).map(p => `<tr><td style="padding:8px 16px;font-size:15px"><b>${esc(p.nome)}</b> · ${brl(p.mensal)}/mês <span style="color:#4a5550">(ou ${brl(p.anual)}/ano)</span><br><span style="font-size:13px;color:#4a5550">${esc(p.resumo)}</span></td></tr>`).join('');
+  const linhas = Object.values(P).map(p => `<tr><td style="padding:8px 16px;font-size:15px"><b>${esc(p.nome)}</b> · ${brl(p.mensal)}/mês <span style="color:#4d576b">(ou ${brl(p.anual)}/ano)</span><br><span style="font-size:13px;color:#4d576b">${esc(p.resumo)}</span></td></tr>`).join('');
   return {
-    html: `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
-      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
+    html: `<!doctype html><html><body style="margin:0;background:#f3f5f9;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
+      <tr><td style="background:#0e1524;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
       <tr><td style="padding:16px;font-size:15px">Olá, ${esc(nome)}. ${esc(texto)}</td></tr>${linhas}
-      <tr><td style="padding:16px"><a href="${link}" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Escolher meu plano</a></td></tr>
-      <tr><td style="padding:0 16px 16px;font-size:13px;color:#4a5550">Pagamento por Pix, boleto ou cartão. Cancele quando quiser.</td></tr></table></body></html>`,
+      <tr><td style="padding:16px"><a href="${link}" style="background:#23395d;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Escolher meu plano</a></td></tr>
+      <tr><td style="padding:0 16px 16px;font-size:13px;color:#4d576b">Pagamento por Pix, boleto ou cartão. Cancele quando quiser.</td></tr></table></body></html>`,
     texto: `${titulo}. ${texto} Escolha seu plano: ${link}`,
   };
 }

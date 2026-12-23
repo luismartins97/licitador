@@ -9,6 +9,8 @@
   const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
   const toast = t => window.__app?.toast(t);
   let EU = null;
+  // No protótipo sem servidor, as telas que dependem do banco ficam escondidas.
+  if (window.LFDEMO) for (const v of ['agenda', 'sala', 'esclarecer', 'recursos', 'contratos']) $$(`a[href="#${v}"]`).forEach(a => a.classList.add('hide'));
 
   // App da Play Store: abre em /?origem=android. Lá dentro não mostramos preços nem botões de compra (regra de pagamentos da Play).
   const QS = new URLSearchParams(location.search);
@@ -27,7 +29,7 @@
   function abreFolha(sim) {
     if (sim) {
       const naBarra = new Set($$('.barra a').map(a => a.getAttribute('href')));
-      $('#folhaLista').innerHTML = $$('.tabs a:not(.hide)').filter(a => !naBarra.has(a.getAttribute('href'))).map(a => a.outerHTML.replace(/ id="[^"]*"/, '')).join('') + '<button type="button">Fechar</button>';
+      $('#folhaLista').innerHTML = $$('.tabs .grupo, .tabs a:not(.hide)').filter(a => !naBarra.has(a.getAttribute('href'))).filter((a, i, l) => !a.classList.contains('grupo') || (l[i + 1] && !l[i + 1].classList.contains('grupo'))).map(a => a.outerHTML.replace(/ id="[^"]*"/, '')).join('') + '<button type="button">Fechar</button>';
     }
     folha.classList.toggle('on', sim); $('#btnMais').setAttribute('aria-expanded', sim);
     if (sim) folha.querySelector('a').focus(); else $('#btnMais').focus();
@@ -44,6 +46,8 @@
     const b = Object.assign(document.createElement('button'), { type: 'button', textContent: rotulo });
     b.onclick = () => { $('#toast').classList.add('hide'); fn(); };
     $('#toast').append(b);
+    // Aviso com botão fica mais tempo na tela: dá para ler e tocar.
+    const t = window.__app.toast; clearTimeout(t.t); t.t = setTimeout(() => $('#toast').classList.add('hide'), 7000);
   }
 
   async function api(metodo, rota, corpo, tipo) {
@@ -60,6 +64,7 @@
     return j;
   }
 
+  window.MX = { $, $$, esc, brl, api, toast, toastAcao, ufs: UFS, naLoja: NA_LOJA, eu: () => EU };
   window.LF = {
     logado: () => !!EU,
     salvarEmpresa: (P, S) => api('PUT', '/api/empresa', { perfil: P, estado: S }),
@@ -152,12 +157,13 @@
     if (CONVITE.plano || !EU.acesso?.ativo) location.hash = '#plano';
     else if (novo && !semInteresse) { location.hash = '#oportunidades'; toast('Conta criada. Estas são as licitações do seu segmento.'); }
     else if (novo || semInteresse) location.hash = '#alertas';
-    mostrar(location.hash.slice(1) || 'oportunidades');
+    mostrar(location.hash.slice(1).split('/')[0] || 'oportunidades');
+    window.MXG?.iniciar();
     avisoPlano();
   }
   function avisoPlano() {
     const a = EU.acesso || {};
-    const t = $('#tabPlano');
+    const t = $('#tabPlano span');
     if (a.status === 'teste') t.textContent = a.diasRestantes > 0 ? `Plano: teste (${a.diasRestantes} dia${a.diasRestantes === 1 ? '' : 's'})` : 'Plano: teste acaba hoje';
     else if (!a.ativo) t.textContent = 'Plano: escolher';
     else t.textContent = 'Plano e conta';
@@ -172,6 +178,7 @@
     if (v === 'certidoes') carregaCertidoes();
     if (v === 'painel' && EU.usuario.admin) carregaPainel();
     if (v === 'plano') renderPlano();
+    window.MXG?.mostrar(v);
     carregado[v] = true;
   }
   window.addEventListener('lf:view', e => mostrar(e.detail));
@@ -196,6 +203,7 @@
     estrela: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.800z"/></svg>',
     fora: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
     envia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 13v7h14v-7"/></svg>',
+    agenda: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4M12 13v4.500M9.750 15.250h4.500"/></svg>',
     some: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6M4 20L20 4"/></svg>',
   };
   const novo = o => { const t = o.coletado_em ? Date.parse(o.coletado_em.replace(' ', 'T') + 'Z') : NaN; return Date.now() - t < 86400e3; };
@@ -215,7 +223,8 @@
         <div class="prazo">${prazo}</div>
         ${gasto == null ? '' : `<div class="tempo ${urgente ? 'urgente' : ''}" role="img" aria-label="${gasto}% do prazo já passou"><i style="width:${gasto}%"></i></div>`}
         <div class="acts">
-          <button class="pri larga" data-acao="det" aria-expanded="false">Ver itens e edital</button>
+          <button class="pri larga" data-acao="det" aria-expanded="false">Ver edital</button>
+          ${DEMO ? '' : `<button data-acao="agenda" title="Pôr na agenda">${IC.agenda}Agenda</button>`}
           <a class="btn icone" href="${esc(o.linkPncp)}" target="_blank" rel="noopener" aria-label="Abrir no PNCP" title="Abrir no PNCP">${IC.fora}</a>
           ${o.link ? `<button class="icone" data-acao="share" aria-label="Compartilhar" title="Compartilhar">${IC.envia}</button>` : ''}
           ${F.filtro === 'meus' ? `<button class="icone" data-acao="desc" aria-label="Não tenho interesse" title="Não tenho interesse">${IC.some}</button>` : ''}
@@ -261,6 +270,7 @@
       b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Tirar das favoritas' : 'Favoritar'); toast(v ? 'Guardada nas favoritas.' : 'Saiu das favoritas.');
       if (!v && F.filtro === 'favoritos') card.remove();
     }
+    if (b.dataset.acao === 'agenda') return window.MXG?.porNaAgenda(id, b);
     if (b.dataset.acao === 'share') {
       const url = card.dataset.link, texto = card.dataset.txt;
       if (navigator.share) { try { await navigator.share({ title: 'Licitação', text: texto, url }); } catch { } return; }
@@ -271,7 +281,7 @@
       toastAcao('Não mostraremos mais esta.', 'Desfazer', async () => { await api('POST', `/api/oportunidades/${enc}/descartar`, { valor: false }); carregaOps(true); }); }
     if (b.dataset.acao === 'det') {
       const det = card.querySelector('.det');
-      if (!det.classList.contains('hide')) { det.classList.add('hide'); b.setAttribute('aria-expanded', false); b.textContent = 'Ver itens e edital'; return; }
+      if (!det.classList.contains('hide')) { det.classList.add('hide'); b.setAttribute('aria-expanded', false); b.textContent = 'Ver edital'; return; }
       det.classList.remove('hide'); b.setAttribute('aria-expanded', true); b.textContent = 'Fechar detalhes'; det.innerHTML = '<span><span class="spin"></span> Buscando itens e documentos no PNCP…</span>';
       try {
         const o = await api('GET', `/api/oportunidades/${enc}`);

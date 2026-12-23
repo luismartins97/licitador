@@ -5,7 +5,7 @@ import { SEGMENTOS } from './segmentos.js';
 import { planos } from './planos.js';
 import { canaisDisponiveis } from './config.js';
 import { slugOp } from './pncp.js';
-import { marcaSvg } from './marca.js';
+import { marcaSvg, xSvg } from './marca.js';
 import { brl, dataBR, esc, corta } from './util.js';
 import { layout, linkCadastro, minusculo } from './paginas.js';
 import { ESTADOS, noEstado, slugUf, urlLista, indice, quantas, filtra, carregar } from './vitrine.js';
@@ -42,6 +42,8 @@ const FAQ = () => [
   ['Preciso pagar para ver as licitações?', `Não. A lista por segmento e por estado é aberta. A conta serve para receber só o que combina com a sua empresa, com alertas, certidões e documentos, e tem ${cfg.planos.testeDias} dias grátis, sem cartão.`],
   ['MEI e pequena empresa podem participar de licitação?', 'Podem. A Lei Complementar 123/2006 prevê tratamento diferenciado para microempresas e empresas de pequeno porte, com regras como prazo extra para regularizar certidões fiscais. O edital diz como isso se aplica em cada caso.'],
   ['Quais certidões costumam ser pedidas?', 'As mais comuns são a CND federal (Receita e PGFN), a regularidade do FGTS, a trabalhista (CNDT), as de tributos estaduais e municipais e a de falência. O MontarX guarda o PDF, lê a validade e avisa antes de vencer.'],
+  ['O MontarX acompanha o chat do pregão sozinho?', 'Ele não entra no portal por você. Você cola as mensagens, e o app separa o que pede ação, marca os prazos e lembra de olhar o chat a cada 15, 30 ou 60 minutos durante a sessão. Já as mudanças publicadas no PNCP, como adiamento, suspensão e documento novo, ele verifica sozinho.'],
+  ['Os modelos de impugnação e recurso substituem um advogado?', 'Não. Eles organizam os fatos, o fundamento legal e o prazo para você partir de um texto pronto. Revise antes de assinar e, em casos importantes, consulte um advogado.'],
   ['O MontarX é um órgão do governo?', 'Não. É um serviço privado que organiza dados públicos. As propostas são enviadas por você no sistema indicado em cada edital.'],
 ];
 
@@ -51,7 +53,7 @@ export async function paginaInicio() {
   const segs = Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome, q: quantas(ix, id) })).filter(s => s.q || !ix.total).sort((a, b) => b.q - a.q);
   const P = Object.values(planos()), faq = FAQ(), canais = canaisDisponiveis();
   const corpo = `<div class="inicio">
-<div class="hero"><div class="varre" aria-hidden="true"></div><div class="wrap"><div>
+<div class="hero"><div class="xis" aria-hidden="true">${xSvg('xg', '#fff')}</div><div class="wrap"><div>
   <h1>Licitações abertas para o que a sua empresa vende</h1>
   <p class="sub">O MontarX procura no PNCP o dia inteiro, avisa no seu celular e deixa certidões e documentos prontos para você disputar.</p>
   <form class="busca" action="/licitacoes" method="get"><label>O que você vende<select name="seg"><option value="">Todos os segmentos</option>${opcoesSeg()}</select></label><label>Onde<select name="uf"><option value="">Brasil inteiro</option>${opcoesUf()}</select></label><button class="btn vivo">Ver licitações</button></form>
@@ -62,12 +64,14 @@ export async function paginaInicio() {
   ${ix.total ? `<div class="nums"><div><b>${n(ix.total)}</b>licitações abertas agora</div><div><b>${n(ix.novas)}</b>novas em 24 horas</div><div><b>${n(ix.cidades)}</b>cidades comprando</div></div>` : ''}
   <section id="segmentos"><h2>Escolha o seu segmento</h2><p class="lead">Veja o que está aberto agora, sem cadastro.</p>
     <div class="segs">${segs.map(s => `<a href="${urlLista(s.id)}">${esc(s.nome)}<span>${n(s.q)}</span></a>`).join('')}</div></section>
-  <section id="como-funciona"><h2>Do aviso à proposta</h2><p class="lead">Você conta o que vende uma vez. O radar trabalha dali em diante.</p>
-    <ol class="passos"><li><h3>Diga o que você vende</h3><p>Marque segmentos, estados e faixa de valor. Dá para somar palavras-chave e excluir o que não interessa.</p></li><li><h3>Receba só o que combina</h3><p>O radar lê o objeto e os itens de cada licitação e avisa no celular, na hora ou em um resumo de manhã.</p></li><li><h3>Prepare a disputa</h3><p>Abra o edital, confira as certidões e gere as declarações no papel da sua empresa.</p></li></ol></section>
+  <section id="como-funciona"><h2>Da publicação ao contrato</h2><p class="lead">Você conta o que vende uma vez. O radar trabalha dali em diante.</p>
+    <ol class="passos"><li><h3>Diga o que você vende</h3><p>Marque segmentos, estados e faixa de valor. Dá para somar palavras-chave e excluir o que não interessa.</p></li><li><h3>Receba só o que combina</h3><p>O radar lê o objeto e os itens de cada licitação e avisa no celular, na hora ou em um resumo de manhã.</p></li><li><h3>Acompanhe até o contrato</h3><p>Ponha a licitação na agenda, prepare os documentos e siga os prazos da sessão, do recurso e da execução.</p></li></ol></section>
   <section><h2>Feito para quem disputa licitação</h2><p class="lead">O que hoje fica espalhado em portais, planilhas e pastas.</p>
     <div class="faz"><div><div class="aviso" aria-hidden="true">${marcaSvg({ id: 'av' })}<span><b>Nova oportunidade para você</b>O alerta chega como notificação no celular</span></div><h3>O aviso vem até você</h3><p>Sem abrir portal por portal: você toca no aviso e já vê itens, prazo e valor.</p></div>
+    <div><h3>Agenda de licitações</h3><p>Sessões por mês, com portal, valores e resultado. Lembrete 7, 3 e 1 dia antes, no dia e uma hora antes.</p></div><div><h3>Chat da sessão</h3><p>Cole o chat do portal: o app separa convocações, negociações e prazos, e avisa antes de cada prazo acabar.</p></div>
+    <div><h3>Impugnação e recurso</h3><p>Esclarecimento, impugnação, recurso e contrarrazões com fundamento na Lei 14.133 e prazo em dias úteis.</p></div><div><h3>Contratos</h3><p>Medições, aditivos, saldo e valores a receber, com aviso antes do fim da vigência, da garantia e do reajuste.</p></div>
     <div><h3>Certidões em dia</h3><p>Envie o PDF, o app lê a validade e avisa 15, 7 e 1 dia antes de vencer.</p></div><div><h3>Edital lido com IA${canais.ia ? '' : ' (em breve)'}</h3><p>Exigências, datas e pontos que desclassificam, resumidos em uma lista para conferir.</p></div>
-    <div><h3>Documentos prontos</h3><p>Declarações com os dados e o logotipo da sua empresa, em PDF.</p></div><div><h3>Proposta de obra</h3><p>Planilha, cronograma e BDI calculados a partir do desconto que você quer dar.</p></div></div></section>
+    <div><h3>Documentos e proposta</h3><p>Declarações em PDF com o seu logotipo e, em obras, planilha, cronograma e BDI a partir do desconto.</p></div></div></section>
   <section id="planos"><h2>Planos</h2><p class="lead">${canais.pagamentos ? `Assine agora ou teste ${cfg.planos.testeDias} dias grátis, sem cartão. Pagamento por Pix, boleto ou cartão, e você cancela quando quiser.` : `${cfg.planos.testeDias} dias grátis para testar tudo. Depois, escolha o plano ou pare sem custo.`}</p>
     <div class="planos">${P.map(p => `<div class="plano ${p.destaque ? 'dest' : ''}"><h3>${esc(p.nome)}</h3><span class="k">${esc(p.resumo)}</span><div class="preco">${reais(p.mensal)}<small> por mês</small></div><span class="k">ou ${reais(p.anual)} por ano</span><ul>${p.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>${canais.pagamentos ? `<a class="btn ${p.destaque ? 'vivo' : 'em'}" href="${linkCadastro('', '', 'planos')}&plano=${p.id}">Assinar ${esc(p.nome)}</a><a class="testar" href="${linkCadastro('', '', 'planos')}">Testar ${cfg.planos.testeDias} dias grátis</a>` : `<a class="btn ${p.destaque ? 'vivo' : 'em'}" href="${linkCadastro('', '', 'planos')}">Testar grátis</a>`}</div>`).join('')}</div></section>
   <section id="estados"><h2>Licitações por estado</h2><ul class="chips" style="margin-top:20px">${Object.keys(ESTADOS).filter(u => quantas(ix, '', u)).map(u => `<li><a href="${urlLista('', u)}">${esc(ESTADOS[u])} <small>${n(quantas(ix, '', u))}</small></a></li>`).join('')}</ul></section>

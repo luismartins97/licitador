@@ -16,21 +16,21 @@ function registra(empresaId, canal, tipo, destino, status, erro, resumo) {
 
 function htmlOportunidades(nome, ops, total, titulo) {
   const cards = ops.map(o => `
-    <tr><td style="padding:14px 16px;border-bottom:1px solid #e3e8e5">
-      <div style="font-size:12px;color:#4a5550">${esc(o.modalidade)} · ${esc(o.municipio)}/${esc(o.uf)}</div>
-      <div style="font-size:16px;font-weight:700;color:#0b0f0d;margin:4px 0">${esc(corta(o.objeto, 220))}</div>
+    <tr><td style="padding:14px 16px;border-bottom:1px solid #e4e7ed">
+      <div style="font-size:12px;color:#4d576b">${esc(o.modalidade)} · ${esc(o.municipio)}/${esc(o.uf)}</div>
+      <div style="font-size:16px;font-weight:700;color:#131b2b;margin:4px 0">${esc(corta(o.objeto, 220))}</div>
       <div style="font-size:13px;color:#333">${esc(o.orgao)}</div>
       <div style="font-size:13px;margin-top:6px"><b>${brl(o.valor)}</b> · propostas até <b>${dataHoraBR(o.encerramento)}</b></div>
-      ${o.termos ? `<div style="font-size:12px;color:#007a4e;margin-top:4px">Combina com: ${esc(J(o.termos, []).join(', '))}</div>` : ''}
-      <div style="margin-top:8px"><a href="${linkPublico(o)}" style="color:#007a4e;font-weight:700">Ver detalhes</a> &nbsp;·&nbsp; <a href="${linkPortal(o)}" style="color:#007a4e">PNCP</a></div>
+      ${o.termos ? `<div style="font-size:12px;color:#274b80;margin-top:4px">Combina com: ${esc(J(o.termos, []).join(', '))}</div>` : ''}
+      <div style="margin-top:8px"><a href="${linkPublico(o)}" style="color:#274b80;font-weight:700">Ver detalhes</a> &nbsp;·&nbsp; <a href="${linkPortal(o)}" style="color:#274b80">PNCP</a></div>
     </td></tr>`).join('');
-  return `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif">
+  return `<!doctype html><html><body style="margin:0;background:#f3f5f9;font-family:Arial,Helvetica,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:#fff">
-    <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
+    <tr><td style="background:#0e1524;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
     <tr><td style="padding:14px 16px;font-size:15px">Olá, ${esc(nome)}. Encontramos <b>${total}</b> oportunidade${total > 1 ? 's' : ''} no PNCP que combina${total > 1 ? 'm' : ''} com o seu perfil.</td></tr>
     ${cards}
     ${total > ops.length ? `<tr><td style="padding:14px 16px">E mais ${total - ops.length} no app.</td></tr>` : ''}
-    <tr><td style="padding:18px 16px"><a href="${cfg.appUrl}/app#oportunidades" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Abrir o MontarX</a></td></tr>
+    <tr><td style="padding:18px 16px"><a href="${cfg.appUrl}/app#oportunidades" style="background:#23395d;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Abrir o MontarX</a></td></tr>
     <tr><td style="padding:12px 16px;font-size:12px;color:#666">Você recebe este e-mail porque cadastrou interesses no MontarX. Ajuste ou desligue os alertas na aba Alertas.</td></tr>
   </table></body></html>`;
 }
@@ -87,17 +87,19 @@ export async function enviarAlertas(tipo) {
   return empresas;
 }
 
-export async function enviarAvisoCertidao(empresaId, { titulo, mensagem }) {
+/** Aviso avulso (certidão, sessão, prazo, contrato) pelos canais que a empresa ligou. tela: aba do app que o botão abre. */
+export async function enviarAviso(empresaId, { titulo, mensagem, tela, botao, tipo }) {
   const e = q('SELECT e.id, e.perfil, e.interesses, u.email, u.nome FROM empresas e JOIN usuarios u ON u.id=e.usuario_id WHERE e.id=?').get(empresaId);
   if (!e) return 0;
   const P = J(e.perfil);
   const nome = P.fantasia || P.razao || e.nome || 'licitante';
-  const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;background:#f2f7f4;margin:0"><table width="100%" style="max-width:600px;margin:0 auto;background:#fff">
+  const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;background:#f3f5f9;margin:0"><table width="100%" style="max-width:600px;margin:0 auto;background:#fff">
     <tr><td style="background:#ffd6e0;color:#6d0f2c;padding:18px 16px;font-size:20px;font-weight:800">${esc(titulo)}</td></tr>
     <tr><td style="padding:16px;font-size:15px">Olá, ${esc(nome)}. ${esc(mensagem)}</td></tr>
-    <tr><td style="padding:0 16px 20px"><a href="${cfg.appUrl}/app#certidoes" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Ver certidões</a></td></tr></table></body></html>`;
-  return enviarParaEmpresa(e, { tipo: 'certidao', push: { titulo, corpo: mensagem, url: '/app#certidoes', tag: 'certidoes' }, assunto: titulo, html, texto: `MontarX: ${titulo}. ${mensagem} ${cfg.appUrl}/app#certidoes`, waParams: [nome, '0', `${titulo}: ${mensagem}`, `${cfg.appUrl}/app#certidoes`] });
+    <tr><td style="padding:0 16px 20px"><a href="${cfg.appUrl}/app#${tela}" style="background:#23395d;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">${esc(botao)}</a></td></tr></table></body></html>`;
+  return enviarParaEmpresa(e, { tipo, push: { titulo, corpo: mensagem, url: `/app#${tela}`, tag: tipo + '-' + tela }, assunto: titulo, html, texto: `MontarX: ${titulo}. ${mensagem} ${cfg.appUrl}/app#${tela}`, waParams: [nome, '0', `${titulo}: ${mensagem}`, `${cfg.appUrl}/app#${tela}`] });
 }
+export const enviarAvisoCertidao = (empresaId, { titulo, mensagem }) => enviarAviso(empresaId, { titulo, mensagem, tela: 'certidoes', botao: 'Ver certidões', tipo: 'certidao' });
 
 export async function enviarTeste(empresaId, canal) {
   const e = q('SELECT e.id, e.perfil, e.interesses, u.email, u.nome FROM empresas e JOIN usuarios u ON u.id=e.usuario_id WHERE e.id=?').get(empresaId);
