@@ -11,7 +11,7 @@ const CANDIDATOS = [process.env.NAVEGADOR,
 export async function abrir({ largura, altura, escala = 1, celular = false } = {}) {
   const exe = CANDIDATOS.find(p => fs.existsSync(p));
   if (!exe) throw new Error('Não achei o Edge nem o Chrome. Informe o caminho em NAVEGADOR.');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'licitador-artes-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'montarx-artes-'));
   const proc = spawn(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   const host = await new Promise((ok, ko) => { let b = ''; proc.stderr.on('data', d => { b += d; const m = /ws:\/\/([^/]+)\//.exec(b); if (m) ok(m[1]); }); setTimeout(() => ko(new Error('O navegador não abriu')), 20000).unref(); });
   const alvo = (await (await fetch(`http://${host}/json`)).json()).find(t => t.type === 'page');
@@ -27,6 +27,8 @@ export async function abrir({ largura, altura, escala = 1, celular = false } = {
   const js = async t => { const r = await cmd('Runtime.evaluate', { expression: `(async()=>{${t}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; };
   return {
     js, espera, tamanho,
+    /** Espera o elemento aparecer na tela (até 15 s). */
+    ate: sel => js("for(let i=0;i<150;i++){const e=document.querySelector("+JSON.stringify(sel)+");if(e&&e.offsetHeight)return;await new Promise(o=>setTimeout(o,100))}throw new Error('Não apareceu: '+"+JSON.stringify(sel)+")"),
     ir: async (url, ms = 800) => { await cmd('Page.navigate', { url }); await espera(ms); },
     pintar: async html => { await js(`document.documentElement.innerHTML=${JSON.stringify(html)};await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))`); await espera(60); },
     foto: async () => Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).data, 'base64'),

@@ -1,4 +1,4 @@
-// Configuração do Licitador, lida das variáveis de ambiente (veja .env.example).
+// Configuração do MontarX, lida das variáveis de ambiente (veja .env.example).
 const e = process.env;
 const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
 const lista = (v, d = '') => String(v ?? d).split(',').map(s => s.trim()).filter(Boolean);
@@ -10,7 +10,7 @@ export const cfg = {
   port: num(e.PORT, 3000),
   appUrl,
   // Endereço usado nos links de pagamento enviados por e-mail. Use um subdomínio diferente do app
-  // (ex.: https://assinar.licitador.com.br) para o link abrir no navegador, e não dentro do app da Play Store.
+  // (ex.: https://assinar.montarx.com.br) para o link abrir no navegador, e não dentro do app da Play Store.
   checkoutUrl: (e.CHECKOUT_URL || appUrl).replace(/\/$/, ''),
   dataDir: e.DATA_DIR || './data',
   adminEmails: lista(e.ADMIN_EMAILS).map(s => s.toLowerCase()),
@@ -40,7 +40,7 @@ export const cfg = {
 
   email: {
     host: e.SMTP_HOST, port: num(e.SMTP_PORT, 587), user: e.SMTP_USER, pass: e.SMTP_PASS,
-    secure: e.SMTP_SECURE === '1', from: e.EMAIL_FROM || 'Licitador <alertas@licitador.local>',
+    secure: e.SMTP_SECURE === '1', from: e.EMAIL_FROM || 'MontarX <alertas@montarx.local>',
   },
   graph: { base: (e.GRAPH_BASE_URL || 'https://graph.facebook.com').replace(/\/$/, ''), version: e.GRAPH_VERSION || 'v21.0' },
   whatsapp: { token: e.WHATSAPP_TOKEN, phoneId: e.WHATSAPP_PHONE_ID, template: e.WHATSAPP_TEMPLATE || 'alerta_oportunidade', lang: e.WHATSAPP_LANG || 'pt_BR' },
@@ -65,7 +65,7 @@ export const cfg = {
 
   // Quem opera o serviço (aparece na política de privacidade, nos termos e no rodapé dos e-mails).
   operador: {
-    nome: e.EMPRESA_NOME || 'Licitador', cnpj: e.EMPRESA_CNPJ || '', contato: e.CONTATO_EMAIL || '', cidade: e.EMPRESA_CIDADE || '',
+    nome: e.EMPRESA_NOME || 'MontarX', cnpj: e.EMPRESA_CNPJ || '', contato: e.CONTATO_EMAIL || '', cidade: e.EMPRESA_CIDADE || '',
   },
 
   planos: {
@@ -82,7 +82,7 @@ export const cfg = {
   push: { publica: e.VAPID_PUBLIC_KEY, privada: e.VAPID_PRIVATE_KEY, assunto: e.VAPID_SUBJECT || (e.CONTATO_EMAIL ? 'mailto:' + e.CONTATO_EMAIL : appUrl) },
 
   // App Android (Play Store). SHA-256 do certificado: o de upload e o da "Assinatura de apps do Google Play".
-  android: { pacote: e.ANDROID_PACOTE || 'br.com.licitador.app', sha256: lista(e.ANDROID_SHA256).map(s => s.toUpperCase()), loja: e.PLAY_URL || '' },
+  android: { pacote: e.ANDROID_PACOTE || 'br.com.montarx.app', sha256: lista(e.ANDROID_SHA256).map(s => s.toUpperCase()), loja: e.PLAY_URL || '' },
 
   ia: { base: (e.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, ''), key: e.ANTHROPIC_API_KEY, model: e.ANTHROPIC_MODEL || 'claude-sonnet-5-5' },
 };

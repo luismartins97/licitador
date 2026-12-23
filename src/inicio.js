@@ -40,8 +40,8 @@ const FAQ = () => [
   ['De onde vêm as licitações?', 'Do Portal Nacional de Contratações Públicas (PNCP), a base oficial onde prefeituras, estados e União publicam as contratações feitas pela Lei 14.133/2021. O radar consulta o portal várias vezes por dia. Confira sempre o edital oficial antes de participar.'],
   ['Preciso pagar para ver as licitações?', `Não. A lista por segmento e por estado é aberta. A conta serve para receber só o que combina com a sua empresa, com alertas, certidões e documentos, e tem ${cfg.planos.testeDias} dias grátis, sem cartão.`],
   ['MEI e pequena empresa podem participar de licitação?', 'Podem. A Lei Complementar 123/2006 prevê tratamento diferenciado para microempresas e empresas de pequeno porte, com regras como prazo extra para regularizar certidões fiscais. O edital diz como isso se aplica em cada caso.'],
-  ['Quais certidões costumam ser pedidas?', 'As mais comuns são a CND federal (Receita e PGFN), a regularidade do FGTS, a trabalhista (CNDT), as de tributos estaduais e municipais e a de falência. O Licitador guarda o PDF, lê a validade e avisa antes de vencer.'],
-  ['O Licitador é um órgão do governo?', 'Não. É um serviço privado que organiza dados públicos. As propostas são enviadas por você no sistema indicado em cada edital.'],
+  ['Quais certidões costumam ser pedidas?', 'As mais comuns são a CND federal (Receita e PGFN), a regularidade do FGTS, a trabalhista (CNDT), as de tributos estaduais e municipais e a de falência. O MontarX guarda o PDF, lê a validade e avisa antes de vencer.'],
+  ['O MontarX é um órgão do governo?', 'Não. É um serviço privado que organiza dados públicos. As propostas são enviadas por você no sistema indicado em cada edital.'],
 ];
 
 export async function paginaInicio() {
@@ -52,7 +52,7 @@ export async function paginaInicio() {
   const corpo = `<div class="inicio">
 <div class="hero"><div class="varre" aria-hidden="true"></div><div class="wrap"><div>
   <h1>Licitações abertas para o que a sua empresa vende</h1>
-  <p class="sub">O Licitador procura no PNCP o dia inteiro, avisa no seu celular e deixa certidões e documentos prontos para você disputar.</p>
+  <p class="sub">O MontarX procura no PNCP o dia inteiro, avisa no seu celular e deixa certidões e documentos prontos para você disputar.</p>
   <form class="busca" action="/licitacoes" method="get"><label>O que você vende<select name="seg"><option value="">Todos os segmentos</option>${opcoesSeg()}</select></label><label>Onde<select name="uf"><option value="">Brasil inteiro</option>${opcoesUf()}</select></label><button class="btn vivo">Ver licitações</button></form>
   <p class="junto">Quer receber sozinho? <a href="${linkCadastro('', '', 'inicio')}">Teste ${cfg.planos.testeDias} dias grátis</a>, sem cartão.</p></div>
   <div class="vivas">${recentes.map(o => `<a href="/o/${slugOp(o)}"><span class="k">${esc(o.municipio)}/${esc(o.uf)} · até ${dataBR(o.encerramento) || 'ver edital'}</span><b>${esc(corta(legivel(o.objeto), 130))}</b><span class="v">${brl(o.valor)}</span></a>`).join('')}</div>
@@ -76,13 +76,13 @@ export async function paginaInicio() {
 if(app.includes(h)||loja==='play'||document.referrer.startsWith('android-app://'))location.replace('/app'+(document.referrer.startsWith('android-app://')?'?origem=android':'')+location.hash)})()</script>`;
   const url = cfg.appUrl + '/';
   return layout({
-    titulo: 'Licitador: licitações abertas por segmento e estado, com alerta no celular',
+    titulo: 'MontarX: licitações abertas por segmento e estado, com alerta no celular',
     desc: `${ix.total ? licit(ix.total) + ' no PNCP agora. ' : ''}Encontre licitações do seu segmento, receba alertas no celular e mantenha certidões em dia. Teste grátis por ${cfg.planos.testeDias} dias.`,
     corpo, canonical: url, inteira: true,
     ld: [
-      { '@type': 'Organization', '@id': url + '#empresa', name: 'Licitador', url, logo: cfg.appUrl + '/icones/icone-512.png', ...(cfg.redes.length ? { sameAs: cfg.redes } : {}) },
-      { '@type': 'WebSite', name: 'Licitador', url, inLanguage: 'pt-BR', publisher: { '@id': url + '#empresa' } },
-      { '@type': 'SoftwareApplication', name: 'Licitador', applicationCategory: 'BusinessApplication', operatingSystem: cfg.android.loja ? 'Web, Android' : 'Web', url, ...(cfg.android.loja ? { installUrl: cfg.android.loja } : {}), offers: P.map(p => ({ '@type': 'Offer', name: p.nome, price: String(p.mensal), priceCurrency: 'BRL' })) },
+      { '@type': 'Organization', '@id': url + '#empresa', name: 'MontarX', url, logo: cfg.appUrl + '/icones/icone-512.png', ...(cfg.redes.length ? { sameAs: cfg.redes } : {}) },
+      { '@type': 'WebSite', name: 'MontarX', url, inLanguage: 'pt-BR', publisher: { '@id': url + '#empresa' } },
+      { '@type': 'SoftwareApplication', name: 'MontarX', applicationCategory: 'BusinessApplication', operatingSystem: cfg.android.loja ? 'Web, Android' : 'Web', url, ...(cfg.android.loja ? { installUrl: cfg.android.loja } : {}), offers: P.map(p => ({ '@type': 'Offer', name: p.nome, price: String(p.mensal), priceCurrency: 'BRL' })) },
       { '@type': 'FAQPage', mainEntity: faq.map(([p, r]) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })) },
     ],
   });
@@ -113,7 +113,7 @@ export async function paginaLista({ seg = '', uf = '', pagina = 1, logado }) {
   ${uf ? '' : `<h2>${s ? esc(s.nome) : 'Licitações'} por estado</h2><ul class="chips">${Object.keys(ESTADOS).filter(u => quantas(ix, seg, u)).map(u => `<li><a href="${urlLista(seg, u)}">${esc(ESTADOS[u])} <small>${n(quantas(ix, seg, u))}</small></a></li>`).join('')}</ul>`}
   <h2>Outros segmentos${esc(onde)}</h2><ul class="chips">${Object.entries(SEGMENTOS).filter(([id]) => id !== seg && quantas(ix, id, uf)).map(([id, x]) => `<li><a href="${urlLista(id, uf)}">${esc(x.nome)} <small>${n(quantas(ix, id, uf))}</small></a></li>`).join('')}</ul></div>`;
   return layout({
-    titulo: `Licitações${de} abertas${onde}${pagina > 1 ? ` · página ${pagina}` : ''} | Licitador`,
+    titulo: `Licitações${de} abertas${onde}${pagina > 1 ? ` · página ${pagina}` : ''} | MontarX`,
     desc: total ? `${licit(total)}${de}${onde} no PNCP, com valor, prazo e edital. Veja a lista atualizada e receba alertas no celular.` : `Licitações${de}${onde} publicadas no PNCP.`,
     corpo, canonical: url, logado, noindex: !total,
     ld: [

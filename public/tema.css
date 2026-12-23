@@ -1,4 +1,4 @@
-/* Licitador: aparência do app. Carregado depois do estilo base do index.html e só troca o visual.
+/* MontarX: aparência do app. Carregado depois do estilo base do index.html e só troca o visual.
    Verde-noite da marca nas áreas de destaque, cartões claros arredondados, verde vivo só para o que é novo ou ativo. */
 :root{
 --pg:light-dark(#f3f7f5,#050f0a);--bg:light-dark(#ffffff,#0b1a13);--ink:light-dark(#0a1510,#e9f5ef);--mut:light-dark(#51605a,#9db3a8);

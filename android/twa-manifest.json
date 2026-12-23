@@ -1,8 +1,8 @@
 {
-  "packageId": "br.com.licitador.app",
-  "host": "app.licitador.com.br",
-  "name": "Licitador",
-  "launcherName": "Licitador",
+  "packageId": "br.com.montarx.app",
+  "host": "www.montarx.com.br",
+  "name": "MontarX",
+  "launcherName": "MontarX",
   "display": "standalone",
   "themeColor": "#0B0F0D",
   "themeColorDark": "#0B0F0D",
@@ -13,9 +13,9 @@
   "backgroundColor": "#FFFFFF",
   "enableNotifications": true,
   "startUrl": "/?origem=android",
-  "iconUrl": "https://app.licitador.com.br/icones/icone-512.png",
-  "maskableIconUrl": "https://app.licitador.com.br/icones/maskable-512.png",
-  "monochromeIconUrl": "https://app.licitador.com.br/icones/monocromatico-512.png",
+  "iconUrl": "https://www.montarx.com.br/icones/icone-512.png",
+  "maskableIconUrl": "https://www.montarx.com.br/icones/maskable-512.png",
+  "monochromeIconUrl": "https://www.montarx.com.br/icones/monocromatico-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./chave-upload.jks",
@@ -27,24 +27,24 @@
     {
       "name": "Oportunidades",
       "shortName": "Oportunidades",
-      "url": "https://app.licitador.com.br/#oportunidades",
-      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+      "url": "https://www.montarx.com.br/app#oportunidades",
+      "chosenIconUrl": "https://www.montarx.com.br/icones/icone-192.png"
     },
     {
       "name": "Certidões",
       "shortName": "Certidões",
-      "url": "https://app.licitador.com.br/#certidoes",
-      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+      "url": "https://www.montarx.com.br/app#certidoes",
+      "chosenIconUrl": "https://www.montarx.com.br/icones/icone-192.png"
     },
     {
       "name": "Licitações de hoje",
       "shortName": "Hoje",
-      "url": "https://app.licitador.com.br/hoje",
-      "chosenIconUrl": "https://app.licitador.com.br/icones/icone-192.png"
+      "url": "https://www.montarx.com.br/hoje",
+      "chosenIconUrl": "https://www.montarx.com.br/icones/icone-192.png"
     }
   ],
-  "generatorApp": "bubblewrap-core 1.28.1 (Licitador)",
-  "webManifestUrl": "https://app.licitador.com.br/manifest.webmanifest",
+  "generatorApp": "bubblewrap-core 1.28.1 (MontarX)",
+  "webManifestUrl": "https://www.montarx.com.br/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {
@@ -53,7 +53,7 @@
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "fullScopeUrl": "https://app.licitador.com.br/",
+  "fullScopeUrl": "https://www.montarx.com.br/",
   "minSdkVersion": 24,
   "orientation": "portrait",
   "fingerprints": [],

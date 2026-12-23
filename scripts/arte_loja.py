@@ -24,7 +24,7 @@ fg = Image.new('RGB', (1024, 500), EM); d = ImageDraw.Draw(fg)
 d.rounded_rectangle((64, 70, 196, 202), radius=28, fill=INK)
 ic = Image.open(ICON).convert('RGBA').resize((132, 132))
 m = Image.new('L', (132, 132), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 131, 131), radius=28, fill=255); fg.paste(ic, (64, 70), m)
-d.text((64, 230), 'Licitador', font=F(800, 92), fill=BR)
+d.text((64, 230), 'MontarX', font=F(800, 92), fill=BR)
 y = 340
 for l in quebra(d, 'Licitações do PNCP no seu celular, com certidões em dia e a proposta pronta.', F(600, 30), 520):
     d.text((66, y), l, font=F(600, 30), fill=(233, 255, 245)); y += 40

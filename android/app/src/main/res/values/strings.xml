@@ -34,7 +34,7 @@
         \"relation\": [\"delegate_permission/common.handle_all_urls\"],
         \"target\": {
             \"namespace\": \"web\",
-            \"site\": \"https://app.licitador.com.br\"
+            \"site\": \"https://www.montarx.com.br\"
         }
     }]
     

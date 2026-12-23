@@ -19,7 +19,7 @@ Object.assign(process.env, {
   SERPRO_TOKEN_URL: `${m}/serpro/token`, SERPRO_CND_URL: `${m}/serpro/cnd`, SERPRO_CONSUMER_KEY: 'k', SERPRO_CONSUMER_SECRET: 's',
   ANTHROPIC_BASE_URL: `${m}/anthropic`, ANTHROPIC_API_KEY: 'sk-teste',
   ASAAS_URL: `${m}/asaas/v3`, ASAAS_API_KEY: 'asaas-teste', ASAAS_WEBHOOK_TOKEN: 'token-do-webhook-com-mais-de-32-caracteres',
-  ANDROID_PACOTE: 'br.com.licitador.app', ANDROID_SHA256: 'AA:BB:CC', EMPRESA_NOME: 'Licitador Tecnologia Ltda', CONTATO_EMAIL: 'contato@licitador.com.br',
+  ANDROID_PACOTE: 'br.com.montarx.app', ANDROID_SHA256: 'AA:BB:CC', EMPRESA_NOME: 'MontarX Tecnologia Ltda', CONTATO_EMAIL: 'contato@montarx.com.br',
 });
 
 const { iniciarMock, registro } = await import('./mock-servicos.js');
@@ -151,10 +151,10 @@ try {
   fs.writeFileSync(path.join(dir, 'og.jpg'), r.corpo);
   r = await anon('GET', '/o/123-abc'); assert.equal(r.status, 404);
   r = await anon('GET', '/hoje?seg=material-escolar&uf=SP'); pag = r.corpo.toString(); assert.ok(pag.includes('/o/') && pag.includes('Material escolar'));
-  for (const u of ['/privacidade', '/termos', '/excluir-conta']) { r = await anon('GET', u); assert.equal(r.status, 200); assert.match(r.corpo.toString(), /Licitador Tecnologia Ltda|Excluir/); }
-  r = await anon('GET', '/.well-known/assetlinks.json'); assert.equal(r.corpo[0].target.package_name, 'br.com.licitador.app'); assert.deepEqual(r.corpo[0].target.sha256_cert_fingerprints, ['AA:BB:CC']);
+  for (const u of ['/privacidade', '/termos', '/excluir-conta']) { r = await anon('GET', u); assert.equal(r.status, 200); assert.match(r.corpo.toString(), /MontarX Tecnologia Ltda|Excluir/); }
+  r = await anon('GET', '/.well-known/assetlinks.json'); assert.equal(r.corpo[0].target.package_name, 'br.com.montarx.app'); assert.deepEqual(r.corpo[0].target.sha256_cert_fingerprints, ['AA:BB:CC']);
   r = await anon('GET', '/sitemap.xml'); assert.ok(r.corpo.toString().includes('/o/'));
-  r = await anon('GET', '/manifest.webmanifest'); assert.equal(r.corpo.short_name, 'Licitador'); assert.match(r.ct, /manifest/);
+  r = await anon('GET', '/manifest.webmanifest'); assert.equal(r.corpo.short_name, 'MontarX'); assert.match(r.ct, /manifest/);
   r = await anon('GET', '/sw.js'); assert.equal(r.status, 200);
   // Página inicial pública, app em /app e listas com endereço limpo (o que o Google lê)
   const vai = (u, op = {}) => fetch(`http://localhost:${APP}${u}`, { redirect: 'manual', ...op });

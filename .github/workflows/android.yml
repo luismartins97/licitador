@@ -2,7 +2,7 @@
 # Como usar: aba Actions > "App Android (Play Store)" > Run workflow. O arquivo sai em "Artifacts" no fim da execução.
 # Antes, cadastre em Settings > Secrets and variables > Actions:
 #   Secrets:   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD (veja o LEIA-ME da chave)
-#   Variables: DOMINIO (ex.: app.licitador.com.br) e ANDROID_PACOTE (ex.: br.com.licitador.app)
+#   Variables: DOMINIO (ex.: www.montarx.com.br) e ANDROID_PACOTE (ex.: br.com.montarx.app)
 name: App Android (Play Store)
 on:
   workflow_dispatch:
@@ -27,13 +27,13 @@ jobs:
       - name: Conferir configuração
         run: |
           test -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" || { echo "Falta o secret ANDROID_KEYSTORE_BASE64"; exit 1; }
-          test -n "${{ vars.DOMINIO }}" || { echo "Falta a variável DOMINIO (ex.: app.licitador.com.br)"; exit 1; }
+          test -n "${{ vars.DOMINIO }}" || { echo "Falta a variável DOMINIO (ex.: www.montarx.com.br)"; exit 1; }
       - name: Chave de upload
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/chave-upload.jks"
       - name: Gerar o .aab assinado
         env:
           DOMINIO: ${{ vars.DOMINIO }}
-          ANDROID_PACOTE: ${{ vars.ANDROID_PACOTE || 'br.com.licitador.app' }}
+          ANDROID_PACOTE: ${{ vars.ANDROID_PACOTE || 'br.com.montarx.app' }}
           VERSION_CODE: ${{ github.run_number }}
           VERSION_NAME: ${{ inputs.versao }}
           KEYSTORE_FILE: ${{ runner.temp }}/chave-upload.jks
@@ -43,9 +43,9 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease --no-daemon --stacktrace
-          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/licitador-${{ inputs.versao }}-${{ github.run_number }}.aab"
+          mv app/build/outputs/bundle/release/app-release.aab "app/build/outputs/bundle/release/montarx-${{ inputs.versao }}-${{ github.run_number }}.aab"
       - uses: actions/upload-artifact@v4
         with:
-          name: licitador-android-${{ inputs.versao }}
+          name: montarx-android-${{ inputs.versao }}
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error

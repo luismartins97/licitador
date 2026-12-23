@@ -1,4 +1,4 @@
-// Licitador: camada que liga o app ao servidor (conta, oportunidades, alertas, certidões e painel).
+// MontarX: camada que liga o app ao servidor (conta, oportunidades, alertas, certidões e painel).
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -86,7 +86,7 @@
     modoLg = m;
     $$('[data-lg]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lg === m));
     $$('.lgCad').forEach(x => x.classList.toggle('hide', modoLg !== 'cadastro'));
-    $('#lgH2').textContent = { esqueci: 'Recuperar o acesso', nova: 'Crie sua nova senha' }[m] || 'Bem-vindo ao Licitador';
+    $('#lgH2').textContent = { esqueci: 'Recuperar o acesso', nova: 'Crie sua nova senha' }[m] || 'Bem-vindo ao MontarX';
     $('#lgBtn').textContent = { cadastro: 'Criar conta', esqueci: 'Receber link por e-mail', nova: 'Salvar e entrar' }[m] || 'Entrar';
     $('#lgTSenha').textContent = m === 'nova' ? 'Nova senha (8 caracteres ou mais)' : 'Senha';
     $('#lgSenha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password';
@@ -322,7 +322,7 @@
         <div class="canal"><input type="checkbox" id="alEmail" ${c.email?.ativo !== false ? 'checked' : ''} aria-label="E-mail"><label style="color:inherit">E-mail<input id="alEmailD" type="email" value="${esc(c.email?.destino || EU.usuario.email)}"></label><button type="button" class="sm" data-teste="email" ${k.email ? '' : 'disabled'}>Testar</button><div class="k">${aviso(k.email)}</div></div>
         <div class="canal"><input type="checkbox" id="alWa" ${c.whatsapp?.ativo ? 'checked' : ''} aria-label="WhatsApp"><label style="color:inherit">WhatsApp<input id="alWaN" inputmode="tel" placeholder="(11) 99999-9999" value="${esc(c.whatsapp?.numero || '')}"></label><button type="button" class="sm" data-teste="whatsapp" ${k.whatsapp ? '' : 'disabled'}>Testar</button><div class="k">${aviso(k.whatsapp)}</div></div>
         <div class="canal"><input type="checkbox" id="alSms" ${c.sms?.ativo ? 'checked' : ''} aria-label="SMS"><label style="color:inherit">SMS<input id="alSmsN" inputmode="tel" placeholder="(11) 99999-9999" value="${esc(c.sms?.numero || '')}"></label><button type="button" class="sm" data-teste="sms" ${k.sms ? '' : 'disabled'}>Testar</button><div class="k">${aviso(k.sms)}</div></div>
-        <p class="k" style="margin-top:12px">Instagram: as oportunidades do dia também são divulgadas no perfil do Licitador${k.instagram ? '' : ' (quando o administrador ativar)'}.</p>
+        <p class="k" style="margin-top:12px">Instagram: as oportunidades do dia também são divulgadas no perfil do MontarX${k.instagram ? '' : ' (quando o administrador ativar)'}.</p>
       </fieldset>
       <div class="actions"><button class="pri" id="alSalvar">Salvar interesses</button><label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="checkbox" id="alAtivo" style="width:22px;height:22px;min-height:22px" ${I.ativo !== false ? 'checked' : ''}> Alertas ligados</label><span class="k" id="alMsg"></span></div>`;
     $('#alForm').onclick = async ev => {
@@ -371,9 +371,9 @@
   }
   async function ativarPush() {
     if (DEMO) throw new Error('No protótipo as notificações ficam desligadas. Elas funcionam com o app no ar.');
-    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('Este navegador não aceita notificações. No celular, instale o app Licitador.');
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error('Este navegador não aceita notificações. No celular, instale o app MontarX.');
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') throw new Error('As notificações foram bloqueadas. Libere o Licitador nas configurações de notificação do aparelho.');
+    if (perm !== 'granted') throw new Error('As notificações foram bloqueadas. Libere o MontarX nas configurações de notificação do aparelho.');
     const reg = await navigator.serviceWorker.ready;
     const { chave } = await api('GET', '/api/push/chave');
     let sub = await reg.pushManager.getSubscription();

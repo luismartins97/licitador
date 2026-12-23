@@ -88,7 +88,7 @@ export async function rotinaDiaria() {
       if (etapa === undefined) continue;
       const venc = a.validade.split('-').reverse().join('/');
       const titulo = a.dias < 0 ? `${item.nome} vencida` : `${item.nome} vence em ${a.dias} dia${a.dias === 1 ? '' : 's'}`;
-      const ok = await enviarAvisoCertidao(e.id, { titulo, mensagem: `Validade: ${venc}. ${item.automatico ? 'Você pode emitir a nova pelo Licitador.' : 'Emita no site oficial e envie o PDF no Licitador.'}` });
+      const ok = await enviarAvisoCertidao(e.id, { titulo, mensagem: `Validade: ${venc}. ${item.automatico ? 'Você pode emitir a nova pelo MontarX.' : 'Emita no site oficial e envie o PDF no MontarX.'}` });
       if (ok) avisos++;
       q('UPDATE certidoes SET avisos=? WHERE id=?').run(JSON.stringify([...feitos, ...cfg.certidoes.avisoDias.filter(d => a.dias <= d)]), a.id);
     }

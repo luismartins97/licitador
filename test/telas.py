@@ -20,8 +20,8 @@ def post(rota, corpo, cookie=''):
 async def main():
     erros = []
     # o primeiro cadastro vira administrador
-    try: ck, _ = post('/api/auth/cadastro', {'nome': 'Admin', 'email': 'admin@licitador.com.br', 'senha': 'senha-admin-1', 'razao': 'Licitador'})
-    except Exception: ck, _ = post('/api/auth/entrar', {'email': 'admin@licitador.com.br', 'senha': 'senha-admin-1'})
+    try: ck, _ = post('/api/auth/cadastro', {'nome': 'Admin', 'email': 'admin@montarx.com.br', 'senha': 'senha-admin-1', 'razao': 'MontarX'})
+    except Exception: ck, _ = post('/api/auth/entrar', {'email': 'admin@montarx.com.br', 'senha': 'senha-admin-1'})
     with urllib.request.urlopen(BASE + '/hoje?seg=material-escolar&uf=SP') as r: html = r.read().decode()
     slug = html.split('href="/o/')[1].split('"')[0]
     async with async_playwright() as p:

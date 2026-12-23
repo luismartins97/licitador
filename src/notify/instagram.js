@@ -55,7 +55,7 @@ export async function gerarCard(ops, dia = agoraSP().data) {
     <rect width="${W}" height="${H}" fill="url(#noite)"/>
     <g fill="none" stroke="#5dffb4" stroke-opacity="0.16" stroke-width="2">${[110, 210, 310, 410].map(r => `<circle cx="${W - 60}" cy="90" r="${r}"/>`).join('')}</g>
     ${marcaEm(M, 50, 72)}
-    <text x="${M + 90}" y="99" font-size="36" fill="#ffffff" font-weight="700">Licitador</text>
+    <text x="${M + 90}" y="99" font-size="36" fill="#ffffff" font-weight="700">MontarX</text>
     <text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}/${m}/${y}</text>
     <text x="${M}" y="222" font-size="66" fill="#ffffff" font-weight="800">Oportunidades do dia</text>
     <text x="${M}" y="276" font-size="29" fill="#bfe6d5">Licitações abertas no PNCP</text>
@@ -69,7 +69,7 @@ export async function gerarCard(ops, dia = agoraSP().data) {
 
 export function legenda(ops) {
   const linhas = ops.map((o, i) => `${i + 1}. ${corta(o.objeto, 140)}\n${o.orgao ? corta(o.orgao, 70) + ' · ' : ''}${o.municipio}/${o.uf}\nValor estimado: ${brl(o.valor)} · Propostas até ${dataBR(o.encerramento)}`);
-  return `Oportunidades do dia no PNCP\n\n${linhas.join('\n\n')}\n\nVeja todas e filtre pelo seu segmento: ${new URL(cfg.appUrl).host}/hoje (link na bio). Quer receber as do seu segmento no celular? Teste o Licitador grátis.\n\n${cfg.instagram.hashtags}`.slice(0, 2150);
+  return `Oportunidades do dia no PNCP\n\n${linhas.join('\n\n')}\n\nVeja todas e filtre pelo seu segmento: ${new URL(cfg.appUrl).host}/hoje (link na bio). Quer receber as do seu segmento no celular? Teste o MontarX grátis.\n\n${cfg.instagram.hashtags}`.slice(0, 2150);
 }
 
 async function graph(caminho, corpo) {

@@ -7,7 +7,7 @@ import { indice } from './vitrine.js';
 
 const app = criarApp();
 app.listen(cfg.port, () => {
-  log(`Licitador no ar em ${cfg.appUrl} (porta ${cfg.port})`);
+  log(`MontarX no ar em ${cfg.appUrl} (porta ${cfg.port})`);
   log('Canais configurados:', JSON.stringify(canaisDisponiveis()));
   chavesPush();
   indice().catch(e => log('[vitrine]', e.message)); // deixa as páginas públicas prontas antes da primeira visita

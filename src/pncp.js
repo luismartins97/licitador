@@ -4,7 +4,7 @@
 import { cfg } from './config.js';
 import { sleep, dataPNCP, soDigitos } from './util.js';
 
-const UA = `Licitador/0.2 (+${cfg.appUrl})`;
+const UA = `MontarX/1.0 (+${cfg.appUrl})`;
 
 // O PNCP limita chamadas em rajada (responde 429 depois de ~15 seguidas). Espaçamos todas as chamadas:
 // PNCP_PAUSA_MS é o intervalo mínimo entre duas chamadas (padrão 5 s = 12 por minuto).
@@ -109,7 +109,7 @@ export async function baixarArquivo(url) {
 }
 
 export const linkPortal = o => `${cfg.pncp.portal}/${o.cnpj}/${o.ano}/${o.seq}`;
-/** Endereço curto e público da oportunidade no Licitador (para compartilhar e para os alertas). */
+/** Endereço curto e público da oportunidade no MontarX (para compartilhar e para os alertas). */
 export const slugOp = o => `${o.cnpj}-${o.ano}-${o.seq}`;
 export const linkPublico = o => `${cfg.appUrl}/o/${slugOp(o)}`;
 

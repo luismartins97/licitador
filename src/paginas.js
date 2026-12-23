@@ -43,16 +43,16 @@ export function layout({ titulo, desc, corpo, og, canonical, logado, noindex, ld
 <title>${t}</title><meta name="description" content="${d}"><meta name="theme-color" content="#07231a">
 <script>try{const t=localStorage.getItem('lt_tema');if(t)document.documentElement.dataset.theme=t}catch{}</script>
 ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="max-image-preview:large">'}${cfg.googleVerificacao ? `<meta name="google-site-verification" content="${esc(cfg.googleVerificacao)}">` : ''}
-<meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Licitador"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}">
+<meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="MontarX"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}">
 <meta property="og:type" content="website">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icones/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icones/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
 <link rel="preload" href="/fontes/schibsted-grotesk-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/site.css">
 ${ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
-<header class="top"><div class="wrap"><a class="marca" href="/">${marcaSvg({ id: 'top' })}Licitador</a><nav aria-label="Principal"><a href="/licitacoes">Licitações</a>${logado ? '<a class="btn vivo" href="/app">Abrir o app</a>' : '<a class="so-largo" href="/#como-funciona">Como funciona</a><a class="so-largo" href="/#planos">Planos</a><a href="/app">Entrar</a><a class="btn vivo so-largo" href="/?cadastro=1&amp;origem=topo">Testar grátis</a>'}</nav></div></header>
+<header class="top"><div class="wrap"><a class="marca" href="/">${marcaSvg({ id: 'top' })}MontarX</a><nav aria-label="Principal"><a href="/licitacoes">Licitações</a>${logado ? '<a class="btn vivo" href="/app">Abrir o app</a>' : '<a class="so-largo" href="/#como-funciona">Como funciona</a><a class="so-largo" href="/#planos">Planos</a><a href="/app">Entrar</a><a class="btn vivo so-largo" href="/?cadastro=1&amp;origem=topo">Testar grátis</a>'}</nav></div></header>
 ${inteira ? `<main style="padding-top:0">${corpo}</main>` : `<main><div class="wrap estreito">${corpo}</div></main>`}
 <footer><div class="wrap"><p class="links"><a href="/licitacoes">Licitações abertas</a><a href="/hoje">Publicadas hoje</a>${cfg.android.loja ? `<a href="${esc(cfg.android.loja)}" rel="noopener">App na Play Store</a>` : ''}${cfg.redes.map(u => `<a href="${esc(u)}" rel="noopener me">${esc(rede(u))}</a>`).join('')}<a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/excluir-conta">Excluir conta</a>${cfg.operador.contato ? `<a href="mailto:${esc(cfg.operador.contato)}">Contato</a>` : ''}</p>
-<p>O Licitador é um serviço privado e não é órgão público. As licitações vêm do <a href="https://pncp.gov.br" rel="noopener">Portal Nacional de Contratações Públicas (PNCP)</a>; confira sempre o edital oficial.</p></div></footer>
+<p>O MontarX é um serviço privado e não é órgão público. As licitações vêm do <a href="https://pncp.gov.br" rel="noopener">Portal Nacional de Contratações Públicas (PNCP)</a>; confira sempre o edital oficial.</p></div></footer>
 </body></html>`;
 }
 
@@ -98,7 +98,7 @@ export async function paginaOportunidade(o, { logado } = {}) {
     <p>Receba licitações como esta no seu celular, assim que forem publicadas, com as certidões e a proposta prontas. ${cfg.planos.testeDias} dias grátis, sem cartão.</p>
     <a class="btn vivo" href="${esc(linkCadastro(seg?.id, o.uf, 'o'))}">Quero receber licitações${seg ? ' de ' + esc(minusculo(seg.nome)) : ''}</a></div>`}
   ${parecidas.length ? `<h2>Licitações parecidas</h2><div class="lista">${parecidas.map(cartaoLista).join('')}</div>` : ''}
-  <p class="k">Fonte: PNCP, contratação ${esc(o.id)}. Dados públicos atualizados pelo radar do Licitador.</p>
+  <p class="k">Fonte: PNCP, contratação ${esc(o.id)}. Dados públicos atualizados pelo radar do MontarX.</p>
   <script>
   document.getElementById('copiar').onclick=async e=>{try{if(navigator.share){await navigator.share({title:document.title,url:${JSON.stringify(url)}});return}await navigator.clipboard.writeText(${JSON.stringify(url)});e.target.textContent='Link copiado'}catch{}};
   ${logado ? `document.getElementById('fav').onclick=async e=>{const r=await fetch('/api/oportunidades/'+encodeURIComponent(${JSON.stringify(o.id)})+'/favorito',{method:'POST',headers:{'content-type':'application/json'},body:'{"valor":true}'});e.target.textContent=r.ok?'★ Favorita':'Entre para favoritar'};` : ''}
@@ -111,10 +111,10 @@ export async function paginaOportunidade(o, { logado } = {}) {
   });
 }
 
-export const paginaErro = () => layout({ titulo: 'Algo deu errado · Licitador', noindex: true, corpo: '<h1>Não consegui abrir esta página</h1><p>Tente de novo em alguns instantes.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
+export const paginaErro = () => layout({ titulo: 'Algo deu errado · MontarX', noindex: true, corpo: '<h1>Não consegui abrir esta página</h1><p>Tente de novo em alguns instantes.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
 
 export function paginaNaoEncontrada() {
-  return layout({ titulo: 'Oportunidade não encontrada · Licitador', noindex: true, corpo: '<h1>Não encontramos esta oportunidade</h1><p>Ela pode ter sido encerrada ou o link está incompleto.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
+  return layout({ titulo: 'Oportunidade não encontrada · MontarX', noindex: true, corpo: '<h1>Não encontramos esta oportunidade</h1><p>Ela pode ter sido encerrada ou o link está incompleto.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
 }
 
 /** Link da bio do Instagram: o que entrou no radar nas últimas 48 horas. */
@@ -128,7 +128,7 @@ export async function paginaHoje({ logado }) {
   <div class="listagem"><ul class="chips" aria-label="Segmentos">${Object.entries(SEGMENTOS).map(([id, s]) => `<li><a href="${urlLista(id)}">${esc(s.nome)} <small>${quantas(ix, id).toLocaleString('pt-BR')}</small></a></li>`).join('')}</ul></div>
   ${logado ? '' : `<div class="cta"><h3>Receba só as do seu segmento</h3><p>Alertas direto no celular e por e-mail. ${cfg.planos.testeDias} dias grátis, sem cartão.</p><a class="btn vivo" href="${esc(linkCadastro('', '', 'hoje'))}">Criar minha conta grátis</a></div>`}
   <div class="lista">${ops.map(cartaoLista).join('') || '<p>Nada novo nas últimas 48 horas. <a href="/licitacoes">Veja todas as abertas</a>.</p>'}</div>`;
-  return layout({ titulo: 'Licitações de hoje: publicadas nas últimas 48 horas | Licitador', desc: 'Licitações que acabaram de sair no PNCP e ainda recebem propostas, com valor, prazo e edital.', corpo, canonical: cfg.appUrl + '/hoje', logado });
+  return layout({ titulo: 'Licitações de hoje: publicadas nas últimas 48 horas | MontarX', desc: 'Licitações que acabaram de sair no PNCP e ainda recebem propostas, com valor, prazo e edital.', corpo, canonical: cfg.appUrl + '/hoje', logado });
 }
 
 /** Imagem 1200x630 para a prévia do link no WhatsApp, Facebook e LinkedIn. */
@@ -144,7 +144,7 @@ export async function imagemOg(o) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
     <rect width="1200" height="630" fill="#ffffff"/><rect width="1200" height="96" fill="#07231a"/>
     ${marcaEm(56, 22, 52)}
-    <text x="122" y="62" font-size="32" font-weight="700" fill="#ffffff">Licitador</text>
+    <text x="122" y="62" font-size="32" font-weight="700" fill="#ffffff">MontarX</text>
     <text x="1144" y="62" font-size="24" fill="#9fb5aa" text-anchor="end">${esc(corta(o.modalidade, 34))} · ${esc(corta(o.municipio, 22))}/${esc(o.uf)}</text>
     ${l.map((t, i) => `<text x="56" y="${178 + i * 56}" font-size="44" font-weight="800" fill="#0b0f0d">${esc(t)}</text>`).join('')}
     <defs><linearGradient id="pe"><stop offset="0" stop-color="#0d4733"/><stop offset="1" stop-color="#04140d"/></linearGradient></defs><rect x="0" y="470" width="1200" height="160" fill="url(#pe)"/>
@@ -163,14 +163,14 @@ const contato = () => (op().contato ? `<a href="mailto:${esc(op().contato)}">${e
 const VIGENCIA = '7 de dezembro de 2026';
 
 export function paginaPrivacidade() {
-  const corpo = `<article class="legal"><h1>Política de Privacidade do Licitador</h1><p class="k">Vigente desde ${VIGENCIA}.</p>
-  <p>Esta política explica quais dados pessoais o Licitador trata, para quê, com quem compartilha e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD). O controlador dos dados é ${quem()}. Contato do encarregado: ${contato()}.</p>
+  const corpo = `<article class="legal"><h1>Política de Privacidade do MontarX</h1><p class="k">Vigente desde ${VIGENCIA}.</p>
+  <p>Esta política explica quais dados pessoais o MontarX trata, para quê, com quem compartilha e como você exerce seus direitos, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018, LGPD). O controlador dos dados é ${quem()}. Contato do encarregado: ${contato()}.</p>
   <h2>1. Dados que tratamos</h2><ul>
   <li><b>Conta:</b> nome, e-mail e senha (guardada apenas como código irreversível).</li>
   <li><b>Empresa:</b> razão social, CNPJ, endereço, telefones, dados do responsável legal e do responsável técnico, logotipo e dados bancários que você digitar para os documentos.</li>
   <li><b>Interesses e alertas:</b> segmentos, palavras-chave, estados, números de WhatsApp e SMS e o identificador técnico das notificações do seu aparelho.</li>
   <li><b>Documentos:</b> certidões em PDF que você envia ou que emitimos a seu pedido, e editais que você envia para leitura.</li>
-  <li><b>Pagamento:</b> plano, valores, datas e situação das cobranças. Os dados de cartão são digitados no ambiente do Asaas e não passam pelo Licitador.</li>
+  <li><b>Pagamento:</b> plano, valores, datas e situação das cobranças. Os dados de cartão são digitados no ambiente do Asaas e não passam pelo MontarX.</li>
   <li><b>Uso técnico:</b> endereço IP, data e hora de acesso e registros de erro, para segurança.</li></ul>
   <p>As licitações exibidas são dados públicos do PNCP e não são dados pessoais seus.</p>
   <h2>2. Para que usamos</h2><ul>
@@ -190,17 +190,17 @@ export function paginaPrivacidade() {
   <h2>5. Seus direitos</h2><p>Você pode pedir a qualquer momento: confirmação e acesso aos dados, correção, portabilidade, anonimização ou eliminação, informação sobre compartilhamentos e revogação de consentimento (art. 18 da LGPD). A maior parte você faz no próprio app (Minha empresa, Alertas e Plano e conta). Para o resto, escreva para ${contato()}. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</p>
   <h2>6. Segurança</h2><p>Conexão criptografada (HTTPS), senhas guardadas com scrypt, acesso aos dados restrito por conta e cópias de segurança. Nenhum sistema é totalmente imune a incidentes; se houver um que possa causar risco relevante, avisaremos você e a ANPD.</p>
   <h2>7. Cookies</h2><p>Usamos apenas o cookie de sessão, necessário para manter você conectado. Não usamos cookies de publicidade nem de rastreamento.</p>
-  <h2>8. Crianças</h2><p>O Licitador é destinado a empresas e não deve ser usado por menores de 18 anos.</p>
+  <h2>8. Crianças</h2><p>O MontarX é destinado a empresas e não deve ser usado por menores de 18 anos.</p>
   <h2>9. Mudanças</h2><p>Se esta política mudar de forma relevante, avisaremos por e-mail e no app antes da mudança valer.</p>
   <h2>Excluir sua conta</h2><p>Veja <a href="/excluir-conta">como excluir sua conta e seus dados</a>.</p></article>`;
-  return layout({ titulo: 'Política de Privacidade · Licitador', desc: 'Como o Licitador trata seus dados pessoais.', corpo, canonical: cfg.appUrl + '/privacidade' });
+  return layout({ titulo: 'Política de Privacidade · MontarX', desc: 'Como o MontarX trata seus dados pessoais.', corpo, canonical: cfg.appUrl + '/privacidade' });
 }
 
 export function paginaTermos() {
   const P = Object.values(planos());
-  const corpo = `<article class="legal"><h1>Termos de Uso do Licitador</h1><p class="k">Vigentes desde ${VIGENCIA}.</p>
-  <p>Estes termos regem o uso do Licitador, serviço oferecido por ${quem()}. Ao criar uma conta, você concorda com eles e com a <a href="/privacidade">Política de Privacidade</a>.</p>
-  <h2>1. O que é o serviço</h2><p>O Licitador reúne licitações publicadas no Portal Nacional de Contratações Públicas (PNCP), avisa quando surge uma que combina com o seu negócio, organiza certidões e ajuda a preparar documentos e propostas. O Licitador é um serviço privado: não é órgão público, não representa nenhum órgão e não participa das licitações em seu nome.</p>
+  const corpo = `<article class="legal"><h1>Termos de Uso do MontarX</h1><p class="k">Vigentes desde ${VIGENCIA}.</p>
+  <p>Estes termos regem o uso do MontarX, serviço oferecido por ${quem()}. Ao criar uma conta, você concorda com eles e com a <a href="/privacidade">Política de Privacidade</a>.</p>
+  <h2>1. O que é o serviço</h2><p>O MontarX reúne licitações publicadas no Portal Nacional de Contratações Públicas (PNCP), avisa quando surge uma que combina com o seu negócio, organiza certidões e ajuda a preparar documentos e propostas. O MontarX é um serviço privado: não é órgão público, não representa nenhum órgão e não participa das licitações em seu nome.</p>
   <h2>2. Suas responsabilidades</h2><ul>
   <li>Conferir sempre o edital oficial, prazos e exigências no portal do órgão. Resumos, alertas e leituras por IA ajudam, mas podem conter erros ou ficar desatualizados.</li>
   <li>Revisar documentos, declarações e propostas antes de assinar e enviar. Você é responsável pelo que assina e envia.</li>
@@ -213,13 +213,13 @@ export function paginaTermos() {
   <h2>5. Disponibilidade</h2><p>Trabalhamos para manter o serviço no ar o tempo todo, mas pode haver interrupções para manutenção ou por falhas de terceiros, inclusive do próprio PNCP. Não garantimos que todas as licitações publicadas no país serão encontradas.</p>
   <h2>6. Limitação de responsabilidade</h2><p>Na medida permitida pela lei, não respondemos por perda de prazo, desclassificação, inabilitação ou resultado de licitações, nem por informações incorretas publicadas pelos órgãos. Nossa responsabilidade total fica limitada ao valor pago nos últimos 12 meses.</p>
   <h2>7. Encerramento</h2><p>Você pode excluir sua conta quando quiser. Podemos suspender contas que violem estes termos, com aviso, salvo em caso de fraude.</p>
-  <h2>8. Lei e foro</h2><p>Valem as leis brasileiras. Fica eleito o foro ${op().cidade ? `de ${esc(op().cidade)}` : 'da sede do Licitador'}, salvo regra legal diferente.</p>
+  <h2>8. Lei e foro</h2><p>Valem as leis brasileiras. Fica eleito o foro ${op().cidade ? `de ${esc(op().cidade)}` : 'da sede do MontarX'}, salvo regra legal diferente.</p>
   <h2>Contato</h2><p>${contato()}</p></article>`;
-  return layout({ titulo: 'Termos de Uso · Licitador', desc: 'Termos de uso do Licitador.', corpo, canonical: cfg.appUrl + '/termos' });
+  return layout({ titulo: 'Termos de Uso · MontarX', desc: 'Termos de uso do MontarX.', corpo, canonical: cfg.appUrl + '/termos' });
 }
 
 export function paginaExcluirConta() {
-  const corpo = `<article class="legal"><h1>Como excluir sua conta do Licitador</h1>
+  const corpo = `<article class="legal"><h1>Como excluir sua conta do MontarX</h1>
   <p>Você pode excluir sua conta e os dados da sua empresa a qualquer momento, de dois jeitos:</p>
   <h2>No app</h2><ol><li>Entre na sua conta.</li><li>Abra <b>Plano e conta</b>.</li><li>Toque em <b>Excluir minha conta</b> e confirme com a sua senha.</li></ol>
   <p>A exclusão é imediata. Se houver assinatura ativa, ela é cancelada na hora.</p>
@@ -227,7 +227,7 @@ export function paginaExcluirConta() {
   <h2>O que é apagado</h2><ul><li>Conta, dados da empresa, logotipo e documentos gerados.</li><li>Certidões e editais enviados.</li><li>Interesses, alertas e aparelhos cadastrados para notificação.</li></ul>
   <h2>O que fica guardado</h2><p>Registros de pagamento e notas fiscais, pelo prazo exigido pela legislação fiscal (5 anos). Cópias de segurança são sobrescritas em até 30 dias.</p>
   <div class="btns"><a class="btn em" href="/app#plano">Entrar e excluir minha conta</a></div></article>`;
-  return layout({ titulo: 'Excluir conta · Licitador', desc: 'Como excluir sua conta e seus dados do Licitador.', corpo, canonical: cfg.appUrl + '/excluir-conta' });
+  return layout({ titulo: 'Excluir conta · MontarX', desc: 'Como excluir sua conta e seus dados do MontarX.', corpo, canonical: cfg.appUrl + '/excluir-conta' });
 }
 
 /** Só entram listas com licitação aberta e licitações ainda recebendo proposta. Limite do Google: 50 mil endereços por arquivo. */

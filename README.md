@@ -1,4 +1,4 @@
-# Licitador
+# MontarX
 
 Vai publicar? Comece por [LANCAMENTO.md](LANCAMENTO.md).
 
@@ -14,7 +14,7 @@ Radar de licitações do PNCP, alertas para o licitante, certidões em dia e mon
 | **Link de cada oportunidade** | Toda licitação tem uma página pública (`/o/...`) com prévia bonita no WhatsApp, botão de compartilhar e convite "receba licitações como esta", que já cria a conta com o segmento e o estado daquela licitação. A página `/hoje` lista as do dia por segmento e serve de link da bio do Instagram. |
 | **Planos e cobrança** | 14 dias grátis; depois, planos Essencial, Profissional e Obras, cobrados pelo Asaas (Pix, boleto ou cartão). O webhook do Asaas libera o acesso na hora. Avisos de fim do teste por e-mail. |
 | **App Android** | O mesmo app empacotado para a Play Store (Trusted Web Activity). Atualizou o site, atualizou o app. Veja o [guia da Play Store](GUIA-PLAY-STORE.md). |
-| **Instagram** | Todo dia às 9h o sistema gera uma arte com as oportunidades do dia e publica no perfil do Licitador. A Meta não permite mandar mensagem direta para quem nunca escreveu para a conta, por isso a divulgação é por publicação. |
+| **Instagram** | Todo dia às 9h o sistema gera uma arte com as oportunidades do dia e publica no perfil do MontarX. A Meta não permite mandar mensagem direta para quem nunca escreveu para a conta, por isso a divulgação é por publicação. |
 | **Certidões** | Emissão automática por API paga (Serpro para a CND federal; Infosimples para FGTS, CNDT e outras). Sem API, funciona no modo gratuito: o licitante envia o PDF, o sistema lê tipo, situação e validade, e avisa 15, 7 e 1 dia antes de vencer. Pode renovar sozinho. |
 | **Leitura de edital com IA** | Lê o edital direto do PNCP (ou um PDF enviado) e devolve checklist de habilitação, declarações exigidas, prazos e pontos de atenção. |
 | **Montador de proposta** | Desconto linear, planilhas, BDI, cronograma, declarações e PDF timbrado. Hoje vem com o exemplo real da CE 020/2026 de Penápolis. |
@@ -30,14 +30,14 @@ O sistema roda num único contêiner Docker e guarda tudo (banco SQLite, PDFs, a
 2. No serviço de nuvem, crie um projeto a partir do repositório. Ele detecta o `Dockerfile` sozinho.
 3. Adicione um **volume/disco persistente** montado em `/data`.
 4. Cadastre as variáveis de ambiente (copie de `.env.example`). As mínimas são `APP_URL` e `ADMIN_EMAILS`; o resto liga cada recurso.
-5. Ligue um domínio próprio (ex.: `www.licitador.com.br`) e confirme que abre com `https://`. Ligue também o subdomínio dos pagamentos (`assinar.licitador.com.br`, em `CHECKOUT_URL`) ao mesmo serviço.
+5. Ligue um domínio próprio (ex.: `www.montarx.com.br`) e confirme que abre com `https://`. Ligue também o subdomínio dos pagamentos (`assinar.montarx.com.br`, em `CHECKOUT_URL`) ao mesmo serviço.
 6. Acesse o endereço, clique em **Criar conta** com o e-mail de administrador e abra a aba **Painel**.
 
 ### Opção B: servidor próprio (VPS) com HTTPS automático
 
 ```bash
 # no servidor, com Docker instalado
-git clone <seu-repositorio> licitador && cd licitador
+git clone <seu-repositorio> montarx && cd montarx
 cp .env.example .env    # preencha APP_URL, DOMINIO, ADMIN_EMAILS e os canais
 docker compose up -d    # sobe o app e o Caddy (certificado HTTPS automático)
 docker compose logs -f app
@@ -58,7 +58,7 @@ Qualquer SMTP serve (provedor de e-mail transacional ou o da sua hospedagem). Pr
 3. Gere um **token permanente** de usuário do sistema (`WHATSAPP_TOKEN`).
 4. Crie um **modelo de mensagem** chamado `alerta_oportunidade`, categoria **Utilidade**, idioma **Português (BR)**, com 4 variáveis no corpo, por exemplo:
 
-   > Olá, {{1}}! O Licitador encontrou {{2}} oportunidade(s) para você. Destaque: {{3}}. Veja todas: {{4}}
+   > Olá, {{1}}! O MontarX encontrou {{2}} oportunidade(s) para você. Destaque: {{3}}. Veja todas: {{4}}
 
 5. Espere a aprovação do modelo. Só envie para quem marcou WhatsApp na aba Alertas: a Meta exige que a pessoa tenha autorizado.
 

@@ -1,4 +1,4 @@
-// Licitador · modo protótipo: simula o servidor dentro do navegador (planos e cobrança aparecem, mas não cobram).
+// MontarX · modo protótipo: simula o servidor dentro do navegador (planos e cobrança aparecem, mas não cobram).
 // As oportunidades são exemplos; cruzamento, certidões (leitura do PDF), arte do Instagram e montador funcionam de verdade.
 (() => {
   /* ---------- regras compartilhadas com o servidor ---------- */
@@ -90,7 +90,7 @@
   /* ---------- estado do usuário ---------- */
   const PADRAO = { ativo: true, frequencia: 'diario', segmentos: ['material-escolar', 'pavimentacao'], palavras: [], excluir: [], ufs: [], modalidades: [], valorMin: 0, valorMax: 0, canais: { email: { ativo: true, destino: '' }, whatsapp: { ativo: false, numero: '' }, sms: { ativo: false, numero: '' } } };
   const E = { interesses: PADRAO, certidoes: [], fav: {}, desc: {} };
-  const LSK = 'licitador-demo-v1';
+  const LSK = 'montarx-demo-v1';
   let DB = null, UID = null, gravando = Promise.resolve(), tSalvar;
   const pronto = (async () => {
     try { const j = JSON.parse(localStorage.getItem(LSK) || 'null'); if (j) Object.assign(E, j); } catch { /* sem armazenamento local */ }
@@ -183,15 +183,15 @@
     }
     const d = new Date().toLocaleDateString('pt-BR');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#07231a"/>
-      <text x="${M}" y="99" font-size="36" fill="#fff" font-weight="700">Licitador</text><text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}</text><text x="${M}" y="222" font-size="66" fill="#fff" font-weight="800">Oportunidades do dia</text>
+      <text x="${M}" y="99" font-size="36" fill="#fff" font-weight="700">MontarX</text><text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}</text><text x="${M}" y="222" font-size="66" fill="#fff" font-weight="800">Oportunidades do dia</text>
       <text x="${M}" y="276" font-size="29" fill="#bfe6d5">Licitações abertas no PNCP</text>${blocos.join('')}
-      <rect y="${H - 110}" width="${W}" height="110" fill="#5dffb4"/><text x="${M}" y="${H - 44}" font-size="30" fill="#04140d" font-weight="700">Receba alertas do seu segmento no Licitador</text></svg>`;
+      <rect y="${H - 110}" width="${W}" height="110" fill="#5dffb4"/><text x="${M}" y="${H - 44}" font-size="30" fill="#04140d" font-weight="700">Receba alertas do seu segmento no MontarX</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
   /* ---------- roteador que imita a API do servidor ---------- */
   const erro = m => { throw new Error(m); };
-  const NAO_NO_AR = 'No protótipo esta ação fica desligada. Ela funciona quando o Licitador estiver no ar, no servidor.';
+  const NAO_NO_AR = 'No protótipo esta ação fica desligada. Ela funciona quando o MontarX estiver no ar, no servidor.';
   const fimTeste = new Date(Date.now() + 14 * 86400e3).toISOString();
   const ACESSO = () => ({ status: 'teste', plano: 'teste', nome: 'Teste grátis', ativo: true, testeAte: fimTeste, diasRestantes: 14, limites: { segmentos: 99, ia: 3, certidoesApi: true } });
   const PLANOS = {
@@ -207,7 +207,7 @@
       canais: { email: false, whatsapp: false, sms: false, instagram: false, ia: true, certidoesApi: false },
       segmentos: Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome, exemplos: s.termos.slice(0, 6).map(t => t.replace('*', '')) })),
       modalidades: MODALIDADES, radarModalidades: [6, 8, 4, 7, 5, 12], ultimaColeta: null,
-      acesso: ACESSO(), uso: { ia: 0 }, aparelhos: 0, operador: { nome: 'Licitador', contato: '' },
+      acesso: ACESSO(), uso: { ia: 0 }, aparelhos: 0, operador: { nome: 'MontarX', contato: '' },
     };
     if (p === '/api/segmentos') return { itens: Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome })) };
     if (p === '/api/plano') return { acesso: ACESSO(), planos: PLANOS, uso: { ia: 0 }, ciclo: null, assinatura: false, planoPendente: null, fatura: null, pagamentosAtivos: true, testeDias: 14, historico: [] };
@@ -218,7 +218,7 @@
       const P = prepara(E.interesses);
       return { ok: true, interesses: E.interesses, combinando: OPS.filter(o => avalia(o, P)).length };
     }
-    if (p === '/api/alertas/teste') erro('Os envios por e-mail, WhatsApp e SMS começam quando o Licitador estiver no ar.');
+    if (p === '/api/alertas/teste') erro('Os envios por e-mail, WhatsApp e SMS começam quando o MontarX estiver no ar.');
     if (p === '/api/oportunidades') {
       const P = prepara(E.interesses), filtro = qs.get('filtro') || 'meus', busca = norm(qs.get('q')).trim().split(' ').filter(x => x.length > 1);
       let l = OPS.map(o => ({ ...o, m: avalia(o, P) }));

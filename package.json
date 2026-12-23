@@ -1,8 +1,8 @@
 {
-  "name": "licitador",
+  "name": "montarx",
   "version": "1.0.0",
   "private": true,
-  "description": "Licitador: radar do PNCP, alertas, certidões e montagem de propostas para licitantes",
+  "description": "MontarX: radar do PNCP, alertas, certidões e montagem de propostas para licitantes",
   "type": "module",
   "engines": {
     "node": ">=22.13"

@@ -1,4 +1,4 @@
-# Para servidor próprio (VPS): sobe o Licitador e o Caddy, que cuida do HTTPS sozinho.
+# Para servidor próprio (VPS): sobe o MontarX e o Caddy, que cuida do HTTPS sozinho.
 # 1) aponte o domínio para o IP do servidor  2) preencha o .env  3) docker compose up -d
 services:
   app:

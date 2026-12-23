@@ -1,18 +1,18 @@
-# Lançamento do Licitador, na ordem certa
+# Lançamento do MontarX, na ordem certa
 
 O código, a logo, as artes e os textos estão prontos. O que falta depende de conta, documento ou pagamento seu. Faça nesta ordem: cada etapa libera a seguinte.
 
 ## 1. Domínio (faça hoje)
 
-1. Registre o domínio em registro.br com o seu CNPJ. Confira antes se o nome está livre e se a marca não pertence a outra empresa (busca no INPI, classes 9, 35 e 42).
-2. No Railway, abra o serviço **licitador > Settings > Networking > Custom Domain** e adicione dois endereços: `www.SEUDOMINIO.com.br` (site e app) e `assinar.SEUDOMINIO.com.br` (pagamento).
+1. Registre `montarx.com.br` em registro.br com o seu CNPJ (estava livre em 23/12/2026; R$ 40 por ano). Peça também o registro da marca "MontarX" no INPI, classes 9, 35 e 42.
+2. No Railway, abra o serviço **licitador > Settings > Networking > Custom Domain** e adicione dois endereços: `www.montarx.com.br` (site e app) e `assinar.montarx.com.br` (pagamento).
 3. O Railway mostra os registros DNS de cada endereço. Copie todos para a zona DNS do registro.br e espere o cadeado aparecer.
 4. Nas variáveis do Railway, preencha:
 
 | Variável | Valor |
 |---|---|
-| `APP_URL` | `https://www.SEUDOMINIO.com.br` |
-| `CHECKOUT_URL` | `https://assinar.SEUDOMINIO.com.br` |
+| `APP_URL` | `https://www.montarx.com.br` |
+| `CHECKOUT_URL` | `https://assinar.montarx.com.br` |
 | `EMPRESA_NOME`, `EMPRESA_CNPJ`, `EMPRESA_CIDADE` | dados da sua empresa |
 | `CONTATO_EMAIL` | e-mail de atendimento |
 

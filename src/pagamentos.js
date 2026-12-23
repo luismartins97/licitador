@@ -12,7 +12,7 @@ async function asaas(metodo, rota, corpo) {
   if (!cfg.asaas.key) throw erro('A cobrança ainda não foi configurada no servidor (ASAAS_API_KEY).', 503);
   const r = await fetch(cfg.asaas.base + rota, {
     method: metodo,
-    headers: { access_token: cfg.asaas.key, 'content-type': 'application/json', 'user-agent': 'Licitador/0.2' },
+    headers: { access_token: cfg.asaas.key, 'content-type': 'application/json', 'user-agent': 'MontarX/1.0' },
     body: corpo ? JSON.stringify(corpo) : undefined,
     signal: AbortSignal.timeout(30000),
   });
@@ -62,7 +62,7 @@ export async function assinar(emp, usuario, { plano, ciclo, cnpj, razao, telefon
   const valor = valorDoPlano(plano, ciclo);
   const sub = await asaas('POST', '/subscriptions', {
     customer: cliente, billingType: 'UNDEFINED', value: valor, nextDueDate: agoraSP().data,
-    cycle: ciclo === 'anual' ? 'YEARLY' : 'MONTHLY', description: `Licitador · plano ${P[plano].nome} (${ciclo})`,
+    cycle: ciclo === 'anual' ? 'YEARLY' : 'MONTHLY', description: `MontarX · plano ${P[plano].nome} (${ciclo})`,
     externalReference: `empresa:${emp.id}`,
   });
   q("UPDATE empresas SET asaas_assinatura=?, plano_pendente=?, ciclo=?, plano_status=CASE WHEN plano_status='cortesia' THEN plano_status ELSE 'aguardando' END WHERE id=?")
@@ -153,7 +153,7 @@ function emailPlano(nome, titulo, texto) {
   const linhas = Object.values(P).map(p => `<tr><td style="padding:8px 16px;font-size:15px"><b>${esc(p.nome)}</b> · ${brl(p.mensal)}/mês <span style="color:#4a5550">(ou ${brl(p.anual)}/ano)</span><br><span style="font-size:13px;color:#4a5550">${esc(p.resumo)}</span></td></tr>`).join('');
   return {
     html: `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
-      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">Licitador</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
+      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">MontarX</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
       <tr><td style="padding:16px;font-size:15px">Olá, ${esc(nome)}. ${esc(texto)}</td></tr>${linhas}
       <tr><td style="padding:16px"><a href="${link}" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Escolher meu plano</a></td></tr>
       <tr><td style="padding:0 16px 16px;font-size:13px;color:#4a5550">Pagamento por Pix, boleto ou cartão. Cancele quando quiser.</td></tr></table></body></html>`,
@@ -177,7 +177,7 @@ export async function rotinaAvisosPlano() {
       ? emailPlano(nome, 'Seu teste grátis terminou', 'Os alertas de oportunidades foram pausados. Escolha um plano para voltar a receber as licitações do seu segmento.')
       : emailPlano(nome, dias === 0 ? 'Seu teste grátis termina hoje' : `Seu teste grátis termina em ${dias} dia${dias > 1 ? 's' : ''}`, 'Para continuar recebendo as licitações do seu segmento sem interrupção, escolha um plano.');
     try {
-      await enviarEmail({ para: e.email, assunto: marco === 'fim' ? 'Seu teste grátis do Licitador terminou' : dias === 0 ? 'Seu teste grátis do Licitador termina hoje' : `Seu teste grátis do Licitador termina em ${dias} dia${dias > 1 ? 's' : ''}`, html: m.html, texto: m.texto });
+      await enviarEmail({ para: e.email, assunto: marco === 'fim' ? 'Seu teste grátis do MontarX terminou' : dias === 0 ? 'Seu teste grátis do MontarX termina hoje' : `Seu teste grátis do MontarX termina em ${dias} dia${dias > 1 ? 's' : ''}`, html: m.html, texto: m.texto });
       q('UPDATE empresas SET avisos_plano=? WHERE id=?').run(JSON.stringify({ ...ja, [marco]: agoraSP().data }), e.id);
       q("INSERT INTO envios(empresa_id, canal, tipo, destino, status, resumo) VALUES(?,?,?,?,?,?)").run(e.id, 'email', 'plano', e.email, 'ok', marco);
       enviados++;

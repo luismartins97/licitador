@@ -1,17 +1,17 @@
-# Instagram do Licitador
+# Instagram do MontarX
 
 ## Criar o perfil
 
 1. No Instagram, crie a conta com o e-mail da empresa.
-2. Usuário: tente `licitador`, `licitador.app`, `licitadorapp` ou `app.licitador`, nesta ordem.
+2. Usuário: tente `montarx`, `montarx.app`, `montarxapp` ou `app.montarx`, nesta ordem.
 3. Em **Configurações > Tipo de conta**, mude para **conta profissional, Empresa**, categoria "Software". A publicação automática exige isso.
 4. Foto: `foto-do-perfil.jpg`.
 
 | Campo | Texto |
 |---|---|
-| Nome (entra na busca) | Licitador: licitações no celular |
+| Nome (entra na busca) | MontarX: licitações no celular |
 | Bio | Licitações do PNCP para o que a sua empresa vende.<br>Alerta no celular, certidões e documentos.<br>14 dias grátis, sem cartão. |
-| Link | `https://www.SEUDOMINIO.com.br/hoje` |
+| Link | `https://www.montarx.com.br/hoje` |
 
 Capas dos destaques: `destaque-como-funciona.jpg`, `destaque-dicas.jpg`, `destaque-certidoes.jpg` e `destaque-duvidas.jpg`.
 
@@ -24,7 +24,7 @@ Publique na ordem dos números. Veja em `previa-da-grade.jpg` como fica o perfil
 ```
 Quantas licitações do seu segmento saíram hoje? E quantas você viu?
 
-O Licitador acompanha o Portal Nacional de Contratações Públicas e avisa no seu celular quando sai algo que combina com o que você vende.
+O MontarX acompanha o Portal Nacional de Contratações Públicas e avisa no seu celular quando sai algo que combina com o que você vende.
 
 Veja as de hoje no link da bio, sem cadastro.
 
@@ -50,7 +50,7 @@ Perder uma licitação ganha por causa de certidão vencida dói.
 
 Salve esta lista. O FGTS é o que vence mais rápido: 30 dias. A lista exata está sempre no edital.
 
-No Licitador você guarda os PDFs e recebe aviso 15, 7 e 1 dia antes de cada vencimento.
+No MontarX você guarda os PDFs e recebe aviso 15, 7 e 1 dia antes de cada vencimento.
 
 #certidoes #habilitacao #licitacao #cndt #fgts
 ```
@@ -72,7 +72,7 @@ Ficou dúvida em algum? Pergunte aqui embaixo.
 ```
 Achar o edital no último dia é quase o mesmo que não achar.
 
-No Licitador, o que fecha em 3 dias fica separado no topo, com um toque para filtrar.
+No MontarX, o que fecha em 3 dias fica separado no topo, com um toque para filtrar.
 
 Tela com dados de exemplo.
 
@@ -84,7 +84,7 @@ Tela com dados de exemplo.
 ```
 PNCP é a sigla do Portal Nacional de Contratações Públicas, criado pela Lei 14.133/2021.
 
-Qualquer pessoa pode consultar de graça. O trabalho está em achar, no meio de tudo, o que serve para a sua empresa. É essa parte que o Licitador faz.
+Qualquer pessoa pode consultar de graça. O trabalho está em achar, no meio de tudo, o que serve para a sua empresa. É essa parte que o MontarX faz.
 
 #pncp #lei14133 #licitacao #compraspublicas
 ```

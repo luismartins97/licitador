@@ -1,4 +1,4 @@
-// Provedores pagos de certidões. Configure as chaves no .env e o Licitador passa a emitir sozinho.
+// Provedores pagos de certidões. Configure as chaves no .env e o MontarX passa a emitir sozinho.
 import { cfg } from '../config.js';
 import { sleep, soDigitos } from '../util.js';
 import { parseData } from './tipos.js';

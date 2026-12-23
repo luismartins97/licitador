@@ -1,5 +1,5 @@
-// Service worker do Licitador: abre sem internet (tela salva), recebe notificações e abre o link certo ao tocar.
-const VERSAO = 'licitador-v3';
+// Service worker do MontarX: abre sem internet (tela salva), recebe notificações e abre o link certo ao tocar.
+const VERSAO = 'montarx-v5';
 const BASE = ['/app', '/app.js', '/tema.css', '/offline.html', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/badge-96.png',
   '/fontes/schibsted-grotesk-latin-400-normal.woff2', '/fontes/schibsted-grotesk-latin-600-normal.woff2', '/fontes/schibsted-grotesk-latin-800-normal.woff2'];
 
@@ -31,9 +31,9 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { corpo: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Licitador', {
+  e.waitUntil(self.registration.showNotification(d.titulo || 'MontarX', {
     body: d.corpo || 'Há novidades para você.', icon: '/icones/icone-192.png', badge: '/icones/badge-96.png',
-    tag: d.tag || 'licitador', renotify: true, data: { url: d.url || '/app#oportunidades' }, lang: 'pt-BR',
+    tag: d.tag || 'montarx', renotify: true, data: { url: d.url || '/app#oportunidades' }, lang: 'pt-BR',
   }));
 });
 
