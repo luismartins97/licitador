@@ -66,7 +66,13 @@ export function criarApp() {
   const mostraApp = (_req, res) => res.setHeader('Cache-Control', 'private, no-cache').setHeader('Vary', 'Cookie').sendFile(path.join(raiz, 'public', 'index.html'), { cacheControl: false });
   app.get('/app', mostraApp);
   // Início: quem já entrou, ou chega por convite, app instalado ou app Android, vai direto para o app; os demais veem a página pública.
-  app.get('/', pagina(async (req, res) => (req.usuario || req.query.cadastro || req.query.origem ? mostraApp(req, res) : html(res, await paginaInicio()))));
+  app.get('/', pagina(async (req, res) => {
+    if (req.usuario || req.query.cadastro || req.query.origem) return mostraApp(req, res);
+    // Visita de anúncio (/?anuncio=nome): os botões de cadastro levam a origem, e o painel conta quantas contas o anúncio trouxe.
+    const anuncio = String(req.query.anuncio || '').replace(/[^a-z0-9-]/gi, '').slice(0, 30);
+    const inicio = await paginaInicio();
+    html(res, anuncio ? inicio.replace(/(origem=)(?:inicio|topo|planos)\b/g, `$1anuncio-${anuncio}`) : inicio);
+  }));
   app.get('/index.html', (_req, res) => res.redirect(301, '/app'));
   app.get('/o/:slug', pagina(async (req, res) => {
     const o = paginas.opPorSlug(req.params.slug);

@@ -176,6 +176,9 @@ try {
   const vai = (u, op = {}) => fetch(`http://localhost:${APP}${u}`, { redirect: 'manual', ...op });
   r = await anon('GET', '/'); pag = r.corpo.toString(); assert.ok(pag.includes('Licitações abertas para o que a sua empresa vende') && !pag.includes('id="lgForm"'), 'visitante vê a página pública');
   const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(pag)[1]); assert.deepEqual(ld['@graph'].map(x => x['@type']), ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
+  pag = (await anon('GET', '/?anuncio=insta-1"><script>')).corpo.toString();
+  assert.ok(pag.includes('origem=anuncio-insta-1script') && !/origem=(inicio|topo|planos)/.test(pag) && /origem=anuncio-insta-1script(&amp;|&)plano=/.test(pag), 'visita de anúncio leva a origem até o cadastro');
+  assert.ok(!/anuncio-/.test((await anon('GET', '/')).corpo.toString()));
   for (const u of ['/app', '/?cadastro=1', '/?origem=android']) { r = await anon('GET', u); pag = r.corpo.toString(); assert.ok(pag.includes('id="lgForm"') && pag.includes('content="noindex"'), u); }
   r = await A('GET', '/'); assert.ok(r.corpo.toString().includes('id="lgForm"'), 'quem já entrou cai no app');
   let v = await vai('/hoje?seg=material-escolar&uf=SP'); assert.equal(v.status, 301); assert.equal(v.headers.get('location'), '/licitacoes/material-escolar/sao-paulo');
