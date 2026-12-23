@@ -141,7 +141,7 @@ export function criarApp() {
   }));
   // A resposta é a mesma para e-mail com ou sem conta, e não espera o envio: assim ninguém descobre quem é cliente.
   app.post('/api/auth/esqueci', limiteRecuperacao, ok((req, res) => {
-    if (!cfg.email.host) throw erro(`A recuperação por e-mail ainda não está ligada.${cfg.operador.contato ? ' Escreva para ' + cfg.operador.contato + '.' : ' Fale com o suporte.'}`, 503);
+    if (!canaisDisponiveis().email) throw erro(`A recuperação por e-mail ainda não está ligada.${cfg.operador.contato ? ' Escreva para ' + cfg.operador.contato + '.' : ' Fale com o suporte.'}`, 503);
     const u = q('SELECT id, email, nome FROM usuarios WHERE email=?').get(String(req.body.email || '').trim().toLowerCase());
     const token = u && criarRecuperacao(u.id);
     if (token) {
@@ -377,7 +377,7 @@ export function criarApp() {
         !cfg.asaas.key && 'Cobrança desligada: falta ASAAS_API_KEY.',
         cfg.asaas.key && cfg.asaas.webhookToken.length < 32 && 'Defina ASAAS_WEBHOOK_TOKEN (32+ caracteres) e o mesmo token no webhook do Asaas.',
         !cfg.android.sha256.length && 'ANDROID_SHA256 vazio: o app da Play Store vai abrir com a barra do navegador até você preencher.',
-        !canaisDisponiveis().email && 'E-mail desligado: falta SMTP_HOST.',
+        !canaisDisponiveis().email && 'E-mail desligado: falta RESEND_API_KEY (ou SMTP_HOST, fora do Railway).',
       ].filter(Boolean),
     });
   });

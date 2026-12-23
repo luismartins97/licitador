@@ -27,14 +27,14 @@ O site, os planos e a ficha da loja prometem estes recursos. Hoje eles estão de
 | Recurso prometido | Variáveis | Sem isso |
 |---|---|---|
 | Cobrança | `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` | ninguém consegue assinar |
-| Alerta por e-mail e aviso de fim do teste | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM` | só a notificação no celular funciona |
+| Alerta por e-mail e aviso de fim do teste | `RESEND_API_KEY`, `EMAIL_FROM` | só a notificação no celular funciona |
 | Leitura de edital com IA | `ANTHROPIC_API_KEY` | o botão avisa que está desligado |
 | Alerta por WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` | canal aparece como não ativado |
 | Certidão automática | `INFOSIMPLES_TOKEN` ou `SERPRO_*` | o cliente emite no site oficial e envia o PDF |
 
 Para abrir ao público, o mínimo é cobrança e e-mail. Sem e-mail, quem esquecer a senha não consegue voltar: o "Esqueci minha senha" já existe, mas depende dele.
 
-## 3. Play Store
+## 3. Play Store (adiada: por enquanto, só o site)
 
 O passo a passo está em [GUIA-PLAY-STORE.md](GUIA-PLAY-STORE.md) e os textos e imagens em [loja-play/](loja-play/FICHA-PLAY.md).
 

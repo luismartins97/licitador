@@ -1,25 +1,27 @@
 // Planos, período de teste e o que cada empresa pode usar.
-import { cfg } from './config.js';
+import { cfg, canaisDisponiveis } from './config.js';
 import { q, J } from './db.js';
 import { agoraSP } from './util.js';
 
+const ALERTAS = Symbol('alertas');
+/** Item em par [texto, serviço]: enquanto o serviço estiver desligado no servidor, aparece como "em breve". */
 const BASE = {
   essencial: {
     nome: 'Essencial', mensal: 79, anual: 790,
     resumo: 'Para quem vende produtos e quer receber as licitações certas.',
-    itens: ['Radar do PNCP com até 3 segmentos', 'Alertas por e-mail, WhatsApp e notificação no celular', 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'],
+    itens: ['Radar do PNCP com até 3 segmentos', ALERTAS, 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'],
     limites: { segmentos: 3, ia: 0, certidoesApi: false },
   },
   profissional: {
     nome: 'Profissional', mensal: 149, anual: 1490, destaque: true,
     resumo: 'Para quem disputa toda semana.',
-    itens: ['Tudo do Essencial, com segmentos ilimitados', 'Emissão e renovação automática de certidões', 'Leitura de edital com IA: 20 por mês', 'Checklist de habilitação e documentos prontos'],
+    itens: ['Tudo do Essencial, com segmentos ilimitados', ['Emissão e renovação automática de certidões', 'certidoesApi'], ['Leitura de edital com IA: 20 por mês', 'ia'], 'Checklist de habilitação e documentos prontos'],
     limites: { segmentos: 99, ia: 20, certidoesApi: true },
   },
   obras: {
     nome: 'Obras', mensal: 249, anual: 2490,
     resumo: 'Para construtoras e empresas de engenharia.',
-    itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', 'Leitura de edital com IA: 60 por mês', 'Atendimento prioritário'],
+    itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', ['Leitura de edital com IA: 60 por mês', 'ia'], 'Atendimento prioritário'],
     limites: { segmentos: 99, ia: 60, certidoesApi: true },
   },
 };
@@ -27,10 +29,22 @@ const BASE = {
 export const LIMITES_TESTE = { segmentos: 99, ia: 3, certidoesApi: true };
 const SEM_ACESSO = { segmentos: 0, ia: 0, certidoesApi: false };
 
+/** O que a vitrine pode prometer hoje: só entra como pronto o que está ligado no servidor. */
+function itensDeHoje(itens) {
+  const c = canaisDisponiveis();
+  return itens.map(i => {
+    if (i === ALERTAS) {
+      const por = [c.email && 'e-mail', c.whatsapp && 'WhatsApp', 'notificação no celular'].filter(Boolean);
+      return `Alertas por ${por.length > 1 ? por.slice(0, -1).join(', ') + ' e ' + por.at(-1) : por[0]}`;
+    }
+    return Array.isArray(i) ? i[0] + (c[i[1]] ? '' : ' (em breve)') : i;
+  });
+}
+
 /** Planos com os preços do .env (PLANOS_PRECOS) aplicados por cima dos padrões. */
 export function planos() {
   const out = {};
-  for (const [id, p] of Object.entries(BASE)) out[id] = { id, ...p, ...(cfg.planos.precos[id] || {}) };
+  for (const [id, p] of Object.entries(BASE)) out[id] = { id, ...p, itens: itensDeHoje(p.itens), ...(cfg.planos.precos[id] || {}) };
   return out;
 }
 export const valorDoPlano = (id, ciclo) => planos()[id]?.[ciclo === 'anual' ? 'anual' : 'mensal'];

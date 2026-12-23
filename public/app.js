@@ -68,11 +68,12 @@
 
   /* ---------------- Conta ---------------- */
   let modoLg = 'entrar';
-  const CONVITE = { seg: QS.get('seg') || '', uf: (QS.get('uf') || '').toUpperCase(), origem: QS.get('origem') || '' };
+  const CONVITE = { seg: QS.get('seg') || '', uf: (QS.get('uf') || '').toUpperCase(), origem: QS.get('origem') || '', plano: NA_LOJA ? '' : QS.get('plano') || '' };
   function mostrarLogin() {
     $('#login').classList.remove('hide');
     if (QS.get('cadastro') && modoLg !== 'cadastro') $('[data-lg=cadastro]').click();
     $(modoLg === 'cadastro' ? '#lgNome' : '#lgEmail').focus();
+    if (CONVITE.plano) { $('#lgSeg').textContent = 'Crie sua conta para assinar. Se já tem uma, toque em Entrar. O pagamento vem no próximo passo.'; $('#lgSeg').classList.remove('hide'); }
     if (CONVITE.seg && !DEMO) api('GET', '/api/segmentos').then(r => {
       const s = r.itens.find(x => x.id === CONVITE.seg);
       if (!s) return;
@@ -146,9 +147,9 @@
       window.__app.carregar(EU.perfil, EU.estado);
     }
     preencheFiltros();
-    if (QS.has('cadastro') || QS.has('seg') || QS.has('origem')) history.replaceState(null, '', location.pathname + location.hash);
+    if (QS.has('cadastro') || QS.has('seg') || QS.has('origem') || QS.has('plano')) history.replaceState(null, '', location.pathname + location.hash);
     const semInteresse = !(EU.interesses.segmentos || []).length && !(EU.interesses.palavras || []).length;
-    if (!EU.acesso?.ativo) location.hash = '#plano';
+    if (CONVITE.plano || !EU.acesso?.ativo) location.hash = '#plano';
     else if (novo && !semInteresse) { location.hash = '#oportunidades'; toast('Conta criada. Estas são as licitações do seu segmento.'); }
     else if (novo || semInteresse) location.hash = '#alertas';
     mostrar(location.hash.slice(1) || 'oportunidades');
@@ -393,10 +394,12 @@
     cortesia: a => [a.nome === 'Administrador' ? 'Administrador' : `Plano ${a.nome} (cortesia)`, a.pagoAte ? `Até ${d(a.pagoAte)}` : 'Acesso completo', 'b-ok'],
   };
   let cicloPl = 'mensal';
+  let vezPlano = 0, escolhido = '';
   async function renderPlano() {
-    const out = $('#planoOut');
+    const out = $('#planoOut'), vez = ++vezPlano;
     let r;
     try { r = await api('GET', '/api/plano'); } catch (e) { out.innerHTML = `<p class="bad">${esc(e.message)}</p>`; return; }
+    if (vez !== vezPlano) return; // outra chamada mais nova vai desenhar a tela
     EU.acesso = r.acesso; avisoPlano();
     const a = r.acesso, [tit, sub, cor] = (STATUS[a.status] || STATUS.expirado)(a);
     const venda = !NA_LOJA;
@@ -432,16 +435,23 @@
       <div class="actions">${DEMO ? '<span class="k">No protótipo não há login. No ar, aqui ficam Sair, Termos de uso e Política de privacidade.</span>' : '<button id="plSair">Sair</button><a class="btn" href="/termos" target="_blank">Termos de uso</a><a class="btn" href="/privacidade" target="_blank">Privacidade</a>'}${EU.operador?.contato ? `<a class="btn" href="mailto:${esc(EU.operador.contato)}">Falar com o suporte</a>` : ''}</div>
       <div class="zona"><b>Excluir minha conta</b><p class="k">Apaga a conta, os dados da empresa, certidões, documentos e alertas. Não dá para desfazer.${r.assinatura ? ' A assinatura é cancelada na hora.' : ''}</p>
         <div class="actions"><label style="flex:1 1 220px">Confirme com sua senha<input type="password" id="plSenha" autocomplete="current-password"></label><button id="plExcluir" style="border-color:var(--badc,#c2185b);color:var(--badc,#c2185b)">Excluir minha conta</button></div></div>`;
+    // Veio do botão "Assinar" do site, ou trocou entre mensal e anual: o plano escolhido continua aberto.
+    const veioDoSite = !!CONVITE.plano;
+    escolhido = CONVITE.plano || escolhido; CONVITE.plano = '';
+    const bt = escolhido && $$('[data-plassinar]').find(b => b.dataset.plassinar === escolhido && !b.disabled);
+    if (bt) abreAssinatura(bt, veioDoSite);
+  }
+  /** Abre os dados da cobrança do plano escolhido. */
+  function abreAssinatura(b, rolar = true) {
+    const f = $('#plDados'); f.dataset.plano = escolhido = b.dataset.plassinar; f.classList.remove('hide');
+    $('#plDadosTit').textContent = `Plano ${b.closest('.plano').querySelector('b').textContent} · ${cicloPl}`;
+    if (rolar) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#plCnpj').focus({ preventScroll: true }); }
   }
   $('#planoOut').addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.ciclo) { cicloPl = b.dataset.ciclo; renderPlano(); return; }
-    if (b.dataset.plassinar) {
-      const f = $('#plDados'); f.dataset.plano = b.dataset.plassinar; f.classList.remove('hide');
-      $('#plDadosTit').textContent = `Plano ${b.closest('.plano').querySelector('b').textContent} · ${cicloPl}`;
-      f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#plCnpj').focus(); return;
-    }
-    if (b.id === 'plVoltar') { $('#plDados').classList.add('hide'); return; }
+    if (b.dataset.plassinar) return abreAssinatura(b);
+    if (b.id === 'plVoltar') { escolhido = ''; $('#plDados').classList.add('hide'); return; }
     if (b.id === 'plSair') return sair();
     if (b.id === 'plCancelar') {
       if (!confirm('Cancelar a assinatura? O acesso continua até o fim do período já pago.')) return;

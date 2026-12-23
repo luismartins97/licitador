@@ -40,7 +40,9 @@ export const cfg = {
 
   email: {
     host: e.SMTP_HOST, port: num(e.SMTP_PORT, 587), user: e.SMTP_USER, pass: e.SMTP_PASS,
-    secure: e.SMTP_SECURE === '1', from: e.EMAIL_FROM || 'MontarX <alertas@montarx.local>',
+    secure: e.SMTP_SECURE === '1', from: e.EMAIL_FROM || 'MontarX <alertas@montarx.com.br>',
+    // Resend: envio por HTTPS. É o caminho no Railway, que só libera SMTP no plano Pro.
+    resend: { base: (e.RESEND_URL || 'https://api.resend.com').replace(/\/$/, ''), key: e.RESEND_API_KEY },
   },
   graph: { base: (e.GRAPH_BASE_URL || 'https://graph.facebook.com').replace(/\/$/, ''), version: e.GRAPH_VERSION || 'v21.0' },
   whatsapp: { token: e.WHATSAPP_TOKEN, phoneId: e.WHATSAPP_PHONE_ID, template: e.WHATSAPP_TEMPLATE || 'alerta_oportunidade', lang: e.WHATSAPP_LANG || 'pt_BR' },
@@ -88,7 +90,7 @@ export const cfg = {
 };
 
 export const canaisDisponiveis = () => ({
-  email: !!cfg.email.host,
+  email: !!(cfg.email.resend.key || cfg.email.host),
   whatsapp: !!(cfg.whatsapp.token && cfg.whatsapp.phoneId),
   sms: !!(cfg.sms.sid && cfg.sms.token && cfg.sms.from),
   instagram: !!(cfg.instagram.userId && cfg.instagram.token),

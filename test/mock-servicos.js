@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const fx = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
-export const registro = { whatsapp: [], sms: [], instagram: [], infosimples: [], serpro: [], ia: [], pncp: 0, asaas: [], push: [] };
+export const registro = { whatsapp: [], sms: [], instagram: [], infosimples: [], serpro: [], ia: [], pncp: 0, asaas: [], push: [], resend: [] };
 
 const MUNICIPIOS = [['São Paulo', 'SP', '3550308'], ['Campinas', 'SP', '3509502'], ['Penápolis', 'SP', '3537305'], ['Belo Horizonte', 'MG', '3106200'], ['Uberlândia', 'MG', '3170206'], ['Curitiba', 'PR', '4106902'], ['Salvador', 'BA', '2927408'], ['Goiânia', 'GO', '5208707'], ['Recife', 'PE', '2611606'], ['Porto Alegre', 'RS', '4314902']];
 const OBJETOS = [
@@ -130,6 +130,10 @@ export function iniciarMock(porta) {
 
   // Asaas (cobrança)
   let nSub = 0;
+  app.post('/resend/emails', (req, res) => {
+    if (req.headers.authorization !== 'Bearer re_teste') return res.status(401).json({ message: 'API key is invalid' });
+    registro.resend.push(req.body); res.json({ id: 're_' + registro.resend.length });
+  });
   const asaasAuth = (req, res, next) => (req.headers.access_token === 'asaas-teste' && req.headers['user-agent'] ? next() : res.status(401).json({ errors: [{ code: 'invalid_access_token', description: 'A chave de API fornecida é inválida' }] }));
   app.post('/asaas/v3/customers', asaasAuth, (req, res) => { registro.asaas.push({ op: 'cliente', ...req.body }); res.json({ id: 'cus_000001', ...req.body }); });
   app.post('/asaas/v3/subscriptions', asaasAuth, (req, res) => { nSub++; registro.asaas.push({ op: 'assinatura', id: `sub_${nSub}`, ...req.body }); res.json({ id: `sub_${nSub}`, status: 'ACTIVE', ...req.body }); });

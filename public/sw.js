@@ -1,5 +1,5 @@
 // Service worker do MontarX: abre sem internet (tela salva), recebe notificações e abre o link certo ao tocar.
-const VERSAO = 'montarx-v5';
+const VERSAO = 'montarx-v6';
 const BASE = ['/app', '/app.js', '/tema.css', '/offline.html', '/manifest.webmanifest', '/icones/icone-192.png', '/icones/badge-96.png',
   '/fontes/schibsted-grotesk-latin-400-normal.woff2', '/fontes/schibsted-grotesk-latin-600-normal.woff2', '/fontes/schibsted-grotesk-latin-800-normal.woff2'];
 

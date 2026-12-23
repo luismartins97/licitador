@@ -50,7 +50,7 @@ Antes, aponte o DNS do domínio (registro A) para o IP do servidor.
 ## Ligando cada integração
 
 ### E-mail
-Qualquer SMTP serve (provedor de e-mail transacional ou o da sua hospedagem). Preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `EMAIL_FROM`. Configure SPF e DKIM do domínio para os alertas não caírem no spam. Para testar sem enviar nada, use `SMTP_HOST=log`.
+No Railway, use o Resend (`RESEND_API_KEY` e `EMAIL_FROM`): ele envia por HTTPS, e o Railway só libera SMTP no plano Pro. Em outra hospedagem, qualquer SMTP serve (provedor de e-mail transacional ou o da sua hospedagem). Preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `EMAIL_FROM`. Configure SPF e DKIM do domínio para os alertas não caírem no spam. Para testar sem enviar nada, use `SMTP_HOST=log`.
 
 ### WhatsApp (Cloud API da Meta)
 1. Crie uma conta no Meta Business e um app com o produto WhatsApp.

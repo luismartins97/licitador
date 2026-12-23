@@ -265,6 +265,22 @@ try {
   r = await C('POST', '/api/auth/entrar', { email: 'carla@merenda.com.br', senha: 'senha-nova-33' }); assert.equal(r.status, 200);
   cfg.email.host = '';
   r = await novo('POST', '/api/auth/esqueci', { email: 'carla@merenda.com.br' }); assert.equal(r.status, 503); assert.match(r.corpo.erro, /ainda não está ligada\. Escreva para contato@/);
+  // Resend: envio por HTTPS (o Railway bloqueia SMTP fora do plano Pro)
+  Object.assign(cfg.email.resend, { base: `http://localhost:${MOCK}/resend`, key: 're_teste' });
+  r = await novo('POST', '/api/auth/esqueci', { email: 'carla@merenda.com.br' }); assert.equal(r.status, 200);
+  for (let i = 0; i < 40 && !registro.resend.length; i++) await new Promise(ok => setTimeout(ok, 50));
+  assert.equal(registro.resend.length, 1); assert.deepEqual(registro.resend[0].to, ['carla@merenda.com.br']);
+  assert.match(registro.resend[0].html, /#redefinir=/); assert.equal(registro.resend[0].reply_to, cfg.operador.contato); assert.match(registro.resend[0].from, /@montarx\.com\.br>/);
+  const { enviarEmail } = await import('../src/notify/canais.js');
+  cfg.email.resend.key = 're_errada'; await assert.rejects(enviarEmail({ para: 'x@y.com', assunto: 'a', html: 'b', texto: 'b' }), /API key is invalid/);
+  cfg.email.resend.key = undefined;
+  // Vitrine: vende só quando a cobrança está ligada e não promete o que está desligado
+  const casa = async () => (await fetch(`http://localhost:${APP}/`)).text();
+  let h = await casa(); assert.match(h, /plano=profissional">Assinar Profissional</); assert.ok(!h.includes('(em breve)'));
+  const asaasKey = cfg.asaas.key, iaKey = cfg.ia.key, wa = cfg.whatsapp.token; cfg.asaas.key = cfg.ia.key = cfg.whatsapp.token = undefined;
+  h = await casa(); assert.ok(!h.includes('>Assinar Profissional<')); assert.match(h, /20 por mês \(em breve\)/); assert.match(h, /Alertas por notificação no celular/);
+  Object.assign(cfg.asaas, { key: asaasKey }); cfg.ia.key = iaKey; cfg.whatsapp.token = wa;
+  passo('e-mail pelo Resend; vitrine com botão Assinar e sem promessa de recurso desligado');
   cfg.email.host = 'log';
   passo('esqueci minha senha: link de uso único, com prazo, sem revelar quem tem conta');
 

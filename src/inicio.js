@@ -3,6 +3,7 @@
 import { cfg } from './config.js';
 import { SEGMENTOS } from './segmentos.js';
 import { planos } from './planos.js';
+import { canaisDisponiveis } from './config.js';
 import { slugOp } from './pncp.js';
 import { marcaSvg } from './marca.js';
 import { brl, dataBR, esc, corta } from './util.js';
@@ -48,7 +49,7 @@ export async function paginaInicio() {
   const ix = await indice();
   const recentes = carregar(vitrineTopo(ix));
   const segs = Object.entries(SEGMENTOS).map(([id, s]) => ({ id, nome: s.nome, q: quantas(ix, id) })).filter(s => s.q || !ix.total).sort((a, b) => b.q - a.q);
-  const P = Object.values(planos()), faq = FAQ();
+  const P = Object.values(planos()), faq = FAQ(), canais = canaisDisponiveis();
   const corpo = `<div class="inicio">
 <div class="hero"><div class="varre" aria-hidden="true"></div><div class="wrap"><div>
   <h1>Licitações abertas para o que a sua empresa vende</h1>
@@ -65,10 +66,10 @@ export async function paginaInicio() {
     <ol class="passos"><li><h3>Diga o que você vende</h3><p>Marque segmentos, estados e faixa de valor. Dá para somar palavras-chave e excluir o que não interessa.</p></li><li><h3>Receba só o que combina</h3><p>O radar lê o objeto e os itens de cada licitação e avisa no celular, na hora ou em um resumo de manhã.</p></li><li><h3>Prepare a disputa</h3><p>Abra o edital, confira as certidões e gere as declarações no papel da sua empresa.</p></li></ol></section>
   <section><h2>Feito para quem disputa licitação</h2><p class="lead">O que hoje fica espalhado em portais, planilhas e pastas.</p>
     <div class="faz"><div><div class="aviso" aria-hidden="true">${marcaSvg({ id: 'av' })}<span><b>Nova oportunidade para você</b>O alerta chega como notificação no celular</span></div><h3>O aviso vem até você</h3><p>Sem abrir portal por portal: você toca no aviso e já vê itens, prazo e valor.</p></div>
-    <div><h3>Certidões em dia</h3><p>Envie o PDF, o app lê a validade e avisa 15, 7 e 1 dia antes de vencer.</p></div><div><h3>Edital lido com IA</h3><p>Exigências, datas e pontos que desclassificam, resumidos em uma lista para conferir.</p></div>
+    <div><h3>Certidões em dia</h3><p>Envie o PDF, o app lê a validade e avisa 15, 7 e 1 dia antes de vencer.</p></div><div><h3>Edital lido com IA${canais.ia ? '' : ' (em breve)'}</h3><p>Exigências, datas e pontos que desclassificam, resumidos em uma lista para conferir.</p></div>
     <div><h3>Documentos prontos</h3><p>Declarações com os dados e o logotipo da sua empresa, em PDF.</p></div><div><h3>Proposta de obra</h3><p>Planilha, cronograma e BDI calculados a partir do desconto que você quer dar.</p></div></div></section>
-  <section id="planos"><h2>Planos</h2><p class="lead">${cfg.planos.testeDias} dias grátis para testar tudo. Depois, escolha o plano ou pare sem custo.</p>
-    <div class="planos">${P.map(p => `<div class="plano ${p.destaque ? 'dest' : ''}"><h3>${esc(p.nome)}</h3><span class="k">${esc(p.resumo)}</span><div class="preco">${reais(p.mensal)}<small> por mês</small></div><span class="k">ou ${reais(p.anual)} por ano</span><ul>${p.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul><a class="btn ${p.destaque ? 'vivo' : 'em'}" href="${linkCadastro('', '', 'planos')}">Testar grátis</a></div>`).join('')}</div></section>
+  <section id="planos"><h2>Planos</h2><p class="lead">${canais.pagamentos ? `Assine agora ou teste ${cfg.planos.testeDias} dias grátis, sem cartão. Pagamento por Pix, boleto ou cartão, e você cancela quando quiser.` : `${cfg.planos.testeDias} dias grátis para testar tudo. Depois, escolha o plano ou pare sem custo.`}</p>
+    <div class="planos">${P.map(p => `<div class="plano ${p.destaque ? 'dest' : ''}"><h3>${esc(p.nome)}</h3><span class="k">${esc(p.resumo)}</span><div class="preco">${reais(p.mensal)}<small> por mês</small></div><span class="k">ou ${reais(p.anual)} por ano</span><ul>${p.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>${canais.pagamentos ? `<a class="btn ${p.destaque ? 'vivo' : 'em'}" href="${linkCadastro('', '', 'planos')}&plano=${p.id}">Assinar ${esc(p.nome)}</a><a class="testar" href="${linkCadastro('', '', 'planos')}">Testar ${cfg.planos.testeDias} dias grátis</a>` : `<a class="btn ${p.destaque ? 'vivo' : 'em'}" href="${linkCadastro('', '', 'planos')}">Testar grátis</a>`}</div>`).join('')}</div></section>
   <section id="estados"><h2>Licitações por estado</h2><ul class="chips" style="margin-top:20px">${Object.keys(ESTADOS).filter(u => quantas(ix, '', u)).map(u => `<li><a href="${urlLista('', u)}">${esc(ESTADOS[u])} <small>${n(quantas(ix, '', u))}</small></a></li>`).join('')}</ul></section>
   <section id="duvidas"><h2>Dúvidas comuns</h2><div style="margin-top:20px">${faq.map(([p, r]) => `<details><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join('')}</div></section>
 </div></div>

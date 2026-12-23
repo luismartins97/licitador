@@ -1,4 +1,4 @@
-// Canais de envio: e-mail (SMTP), WhatsApp (Cloud API da Meta), SMS (Twilio).
+// Canais de envio: e-mail (Resend ou SMTP), WhatsApp (Cloud API da Meta), SMS (Twilio).
 import nodemailer from 'nodemailer';
 import { cfg } from '../config.js';
 import { soDigitos, log } from '../util.js';
@@ -16,10 +16,23 @@ function smtp() {
   return transporte;
 }
 
+async function enviarPeloResend({ para, assunto, html, texto }) {
+  const r = await fetch(cfg.email.resend.base + '/emails', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${cfg.email.resend.key}`, 'content-type': 'application/json', 'user-agent': 'MontarX/1.0' },
+    body: JSON.stringify({ from: cfg.email.from, to: [para], subject: assunto, html, text: texto, reply_to: cfg.operador.contato || undefined }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`O Resend recusou o e-mail: ${j.message || r.status}`);
+  return j.id;
+}
+
 export async function enviarEmail({ para, assunto, html, texto }) {
+  if (cfg.email.resend.key) return enviarPeloResend({ para, assunto, html, texto });
   const t = smtp();
-  if (!t) throw new Error('E-mail não configurado no servidor (SMTP_HOST)');
-  const info = await t.sendMail({ from: cfg.email.from, to: para, subject: assunto, html, text: texto });
+  if (!t) throw new Error('E-mail não configurado no servidor (RESEND_API_KEY ou SMTP_HOST)');
+  const info = await t.sendMail({ from: cfg.email.from, to: para, replyTo: cfg.operador.contato || undefined, subject: assunto, html, text: texto });
   if (cfg.email.host === 'log') log('[email:log]', para, '|', assunto);
   return info.messageId;
 }
