@@ -64,11 +64,18 @@
     return j;
   }
 
+  /** Edital escaneado longo vale mais de uma leitura: o servidor avisa (409) e só gasta depois do sim. */
+  async function lerComAviso(rota, corpo, tipo) {
+    try { return await api('POST', rota, corpo, tipo); }
+    catch (e) { if (e.status !== 409) throw e; if (!confirm(e.message)) throw new Error('Leitura cancelada. Nada foi descontado do seu plano.'); }
+    return api('POST', rota + '?confirma=1', corpo, tipo);
+  }
+
   window.MX = { $, $$, esc, brl, api, toast, toastAcao, ufs: UFS, naLoja: NA_LOJA, eu: () => EU };
   window.LF = {
     logado: () => !!EU,
     salvarEmpresa: (P, S) => api('PUT', '/api/empresa', { perfil: P, estado: S }),
-    lerEdital: ({ file, texto }) => (file ? api('POST', '/api/editais/ler', file, 'application/pdf') : api('POST', '/api/editais/ler', { texto })),
+    lerEdital: ({ file, texto }) => (file ? lerComAviso('/api/editais/ler', file, 'application/pdf') : api('POST', '/api/editais/ler', { texto })),
   };
 
   /* ---------------- Conta ---------------- */
@@ -298,7 +305,7 @@
     if (b.dataset.acao === 'ia') {
       if (!EU.canais.ia) { toast('A leitura por IA ainda não foi ativada no servidor.'); return; }
       b.disabled = true; b.innerHTML = '<span class="spin"></span> Lendo o edital…';
-      try { window.__app.mostrarAI(await api('POST', `/api/oportunidades/${enc}/ler`)); EU.uso = { ia: (EU.uso?.ia || 0) + 1 }; }
+      try { window.__app.mostrarAI(await lerComAviso(`/api/oportunidades/${enc}/ler`)); }
       catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Ler edital com IA'; }
     }
   });
@@ -417,7 +424,7 @@
     const planos = Object.values(r.planos);
     out.innerHTML = `
       <div class="status"><div><span class="badge ${cor}">${esc(tit)}</span><p style="margin:.5em 0 0">${esc(sub)}</p>
-        ${a.limites?.ia ? `<p class="k">Leituras de edital por IA este mês: ${r.uso.ia} de ${a.limites.ia}</p>` : ''}</div>${fatura}</div>
+        ${a.limites?.ia ? `<p class="k">Usado nos últimos 31 dias: ${r.uso.ia} de ${a.limites.ia} leituras de edital por IA e ${r.uso.certidoes || 0} de ${a.limites.certidoes || 0} certidões automáticas.</p>` : ''}</div>${fatura}</div>
       ${venda ? `
         <h3 style="margin-top:22px">${a.status === 'ativo' || a.status === 'atrasado' ? 'Mudar de plano' : 'Escolha seu plano'}</h3>
         <div class="seg" role="group" aria-label="Período" style="margin-top:10px"><button type="button" data-ciclo="mensal" aria-pressed="${cicloPl === 'mensal'}">Mensal</button><button type="button" data-ciclo="anual" aria-pressed="${cicloPl === 'anual'}">Anual (2 meses grátis)</button></div>

@@ -1,4 +1,4 @@
-import { acesso } from '../planos.js';
+import { acesso, consumirCertidao, RESERVA_CERTIDOES } from '../planos.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -24,7 +24,8 @@ function inserir(empresaId, tipo, r, origem) {
   return q('SELECT * FROM certidoes WHERE id=?').get(res.lastInsertRowid);
 }
 
-export async function emitir(empresaId, tipo) {
+export async function emitir(emp, usuario, tipo, limite) {
+  const empresaId = emp.id;
   if (!TIPOS[tipo]) throw new Error('Tipo de certidão desconhecido');
   const e = q('SELECT perfil FROM empresas WHERE id=?').get(empresaId);
   const P = J(e?.perfil);
@@ -32,6 +33,7 @@ export async function emitir(empresaId, tipo) {
   if (cnpj.length !== 14) throw new Error('Cadastre o CNPJ da empresa em Minha empresa');
   const prov = provedorPara(tipo);
   if (!prov) throw new Error(`Emissão automática não configurada para ${TIPOS[tipo].nome}. Use o site oficial e envie o PDF.`);
+  consumirCertidao(emp, usuario, limite);
   const r = await prov.emitir(tipo, { cnpj, uf: P.uf, cidade: P.cidade });
   if (r.situacao === 'nao_emitida') throw new Error(`A certidão não foi emitida: ${r.detalhe?.Mensagem || 'há pendências para este CNPJ'}`);
   return inserir(empresaId, tipo, r, `api:${prov.nome}`);
@@ -71,13 +73,15 @@ export function caminhoPdf(empresaId, id) {
 export async function rotinaDiaria() {
   let avisos = 0, renovadas = 0;
   for (const e of q('SELECT e.*, u.admin, u.email FROM empresas e JOIN usuarios u ON u.id=e.usuario_id').all()) {
-    const podeRenovar = acesso(e, { admin: !!e.admin || cfg.adminEmails.includes(e.email) }).limites.certidoesApi;
+    const usuario = { admin: !!e.admin || cfg.adminEmails.includes(e.email) };
+    const { status, limites } = acesso(e, usuario);
+    const podeRenovar = limites.certidoes > 0 && status !== 'atrasado';
     for (const item of listar(e.id)) {
       const a = item.atual;
       if (!a || a.dias === null) continue;
       if (podeRenovar && item.renovar && item.automatico && a.dias <= cfg.certidoes.renovarDias) {
         try {
-          const nova = await emitir(e.id, item.tipo); renovadas++;
+          const nova = await emitir(e, usuario, item.tipo, Math.max(0, limites.certidoes - RESERVA_CERTIDOES)); renovadas++;
           await enviarAvisoCertidao(e.id, { titulo: `${item.nome} renovada`, mensagem: `Emitimos uma nova certidão, válida até ${nova.validade?.split('-').reverse().join('/') || 'data não informada'}.` });
           continue;
         } catch (err) { log(`[certidões] renovação ${item.tipo} empresa ${e.id}: ${err.message}`); }

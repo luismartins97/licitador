@@ -32,6 +32,9 @@ const { publicarDoDia } = await import('../src/notify/instagram.js');
 const { q } = await import('../src/db.js');
 const { criarRecuperacao } = await import('../src/auth.js');
 const { cfg } = await import('../src/config.js');
+const { TETO, trechos } = await import('../src/ia.js');
+const { planos } = await import('../src/planos.js');
+const { piorCaso } = await import('./margem.js');
 const { rotinaGestao } = await import('../src/gestao.js');
 const { prazoPeca } = await import('../src/prazos.js');
 const servidor = await new Promise(ok => { const s = criarApp().listen(APP, () => ok(s)); });
@@ -50,6 +53,16 @@ function cliente() {
 }
 const fx = n => fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', n));
 const passo = t => console.log('✔', t);
+/** PDF "escaneado": páginas sem texto, só com o carimbo da assinatura digital. */
+function pdfEscaneado(n) {
+  const carimbo = 'BT /F1 8 Tf 40 20 Td (Assinado digitalmente por Fulano de Tal. Codigo de verificacao 1234-ABCD) Tj ET';
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${n} /Kids [${Array.from({ length: n }, (_, i) => `${i + 5} 0 R`).join(' ')}] >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', `<< /Length ${carimbo.length} >>\nstream\n${carimbo}\nendstream`,
+    ...Array(n).fill('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>')];
+  let s = '%PDF-1.4\n'; const pos = objs.map((o, i) => { const p = s.length; s += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
+  const x = s.length;
+  return Buffer.from(`${s}xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${pos.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`, 'latin1');
+}
 
 try {
   const A = cliente(), B = cliente();
@@ -107,7 +120,8 @@ try {
   passo('lista, busca, detalhe com itens e documentos, download do edital, favoritos');
 
   r = await A('POST', `/api/oportunidades/${encodeURIComponent(op.id)}/ler`); assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal(r.corpo.numero, 'CE 020/2026');
-  assert.ok(registro.ia[0].temDoc); assert.equal(registro.ia[0].modelo, 'claude-sonnet-5-5');
+  assert.ok(!registro.ia[0].temDoc, 'edital com texto vai só como texto'); assert.equal(registro.ia[0].modelo, 'claude-sonnet-5-5');
+  assert.ok(registro.ia[0].tokens <= TETO.entrada && registro.ia[0].saida === TETO.saida); assert.match(registro.ia[0].texto, /habilita/i);
   r = await A('POST', '/api/editais/ler', fx('edital-penapolis.pdf'), 'application/pdf'); assert.equal(r.corpo.declaracoes.length, 1);
   passo('leitura do edital com IA, a partir do PNCP e por upload');
 
@@ -322,6 +336,53 @@ try {
   r = await C('POST', '/api/agenda', { municipio: 'Beta', objeto: 'Merenda' }); assert.equal(r.status, 200, 'agenda em todos os planos'); const agC = r.corpo.item.id;
   for (const [met, rota, corpo] of [['POST', '/api/pecas', { tipo: 'recurso' }], ['POST', '/api/contratos', { orgao: 'x' }], ['POST', `/api/agenda/${agC}/chat`, { texto: 'oi' }], ['PUT', '/api/agenda/' + agC, { ronda_min: 30 }]]) { r = await C(met, rota, corpo); assert.equal(r.status, 402, met + ' ' + rota); }
   passo('limites: 3 leituras por IA no teste, 3 segmentos e sem certidão automática no Essencial, cortesia pelo painel');
+
+  // Custo travado: nenhum edital passa do teto, e um pagamento nunca vale por duas cotas
+  const dia = 86400e3, usou = (tipo, n, haDias) => q('UPDATE empresas SET uso=? WHERE id=2').run(JSON.stringify({ [tipo]: Array(n).fill(Date.now() - haDias * dia) }));
+  const usoB = async () => (await B('GET', '/api/plano')).corpo.uso;
+  const plano2 = (status, pagoDias, testeDias) => q("UPDATE empresas SET plano='profissional', plano_status=?, pago_ate=?, teste_ate=? WHERE id=2").run(status, new Date(Date.now() + pagoDias * dia).toISOString(), new Date(Date.now() + testeDias * dia).toISOString());
+  plano2('ativo', 20, -60); usou('ia', 0, 0);
+  const denso = '1. HABILITAÇÃO TABELA-DENSA\n' + Array.from({ length: 9000 }, (_, i) => `${i}.${i % 9} item 0${i} ;;; 12,3${i} | certidão 99,${i}`).join('\n');
+  assert.ok(denso.length > 350000);
+  r = await B('POST', '/api/editais/ler', { texto: denso }); assert.equal(r.status, 200, JSON.stringify(r.corpo));
+  assert.ok(registro.ia.at(-1).tokens <= TETO.entrada && registro.ia.at(-1).tokens > TETO.entrada * 0.6, 'corta até o teto, sem jogar fora demais: ' + registro.ia.at(-1).tokens);
+  const longo = 'Capa do edital.' + '\n\nTexto comum sobre o objeto. '.repeat(900) + '\n\nDa HABILITAÇÃO: exigir CERTIDÃO final.';
+  assert.match(trechos(longo, 20000), /CERTIDÃO final/, 'habilitação no fim do edital não se perde no corte'); assert.ok(trechos(longo, 20000).length <= 20000);
+  passo('edital longo ou denso é cortado até o teto de custo, guardando a habilitação');
+
+  usou('ia', 0, 0); let lidos = registro.ia.length;
+  r = await B('POST', '/api/editais/ler', pdfEscaneado(80), 'application/pdf'); assert.equal(r.status, 409, JSON.stringify(r.corpo)); assert.match(r.corpo.erro, /80 páginas.*vale por 3 leituras/);
+  assert.equal(registro.ia.length, lidos); assert.equal((await usoB()).ia, 0, 'perguntar não gasta');
+  r = await B('POST', '/api/editais/ler?confirma=1', pdfEscaneado(80), 'application/pdf'); assert.equal(r.status, 200); assert.ok(registro.ia.at(-1).temDoc); assert.equal((await usoB()).ia, 3);
+  assert.ok(registro.ia.at(-1).tokens <= 3 * TETO.entrada);
+  r = await B('POST', '/api/editais/ler', pdfEscaneado(20), 'application/pdf'); assert.equal(r.status, 200); assert.equal((await usoB()).ia, 4);
+  lidos = registro.ia.length;
+  r = await B('POST', '/api/editais/ler', pdfEscaneado(120), 'application/pdf'); assert.equal(r.status, 400); assert.match(r.corpo.erro, /120 páginas/); assert.equal((await usoB()).ia, 4);
+  usou('ia', 18, 1); r = await B('POST', '/api/editais/ler?confirma=1', pdfEscaneado(80), 'application/pdf'); assert.equal(r.status, 402, 'sem saldo para 3 leituras'); assert.equal(registro.ia.length, lidos);
+  registro.iaForaDoAr = true; r = await B('POST', '/api/editais/ler', { texto: 'edital '.repeat(200) }); registro.iaForaDoAr = false;
+  assert.equal(r.status, 503); assert.match(r.corpo.erro, /Nada foi descontado/); assert.equal((await usoB()).ia, 18, 'leitura que não saiu volta para o cliente');
+  passo('edital escaneado: avisa antes, desconta pelo tamanho e devolve quando a IA falha');
+
+  usou('ia', 20, 25); r = await B('POST', '/api/editais/ler', { texto: 'edital' }); assert.equal(r.status, 402); assert.match(r.corpo.erro, /20 das 20 .*libera em \d\d\/\d\d\/\d{4}/);
+  usou('ia', 20, 32); r = await B('POST', '/api/editais/ler', { texto: 'edital' }); assert.equal(r.status, 200, 'passados 31 dias, a cota volta');
+  plano2('ativo', 5, -26); usou('ia', 20, 40); r = await B('POST', '/api/editais/ler', { texto: 'edital' }); assert.equal(r.status, 402, 'assinou no começo do teste: um pagamento, uma cota');
+  plano2('ativo', -2, -60); usou('ia', 0, 0); r = await B('POST', '/api/editais/ler', { texto: 'edital' }); assert.equal(r.status, 402); assert.match(r.corpo.erro, /pagamento em aberto/);
+  r = await B('GET', '/api/oportunidades'); assert.equal(r.status, 200, 'na carência, o resto do app continua');
+  passo('cota de 31 dias: um pagamento não vale por duas cotas, e atraso pausa só o que tem custo');
+
+  plano2('ativo', 20, -60); usou('certidoes', 9, 3);
+  await B('PUT', '/api/empresa', { perfil: { ...(await B('GET', '/api/eu')).corpo.perfil, cnpj: '11.222.333/0001-81', uf: 'SP', cidade: 'Araçatuba' } });
+  r = await B('POST', '/api/certidoes/cndt/emitir'); assert.equal(r.status, 200, JSON.stringify(r.corpo)); assert.equal((await usoB()).certidoes, 10);
+  let consultas = registro.infosimples.length;
+  r = await B('POST', '/api/certidoes/cndt/emitir'); assert.equal(r.status, 402); assert.match(r.corpo.erro, /10 das 10/); assert.equal(registro.infosimples.length, consultas, 'no limite, não consulta o fornecedor');
+  q("UPDATE certidoes SET validade=? WHERE empresa_id=2").run(new Date(Date.now() + 2 * dia).toISOString().slice(0, 10)); await B('PUT', '/api/certidoes/config', { renovar: { cndt: true } });
+  usou('certidoes', 5, 3); await rotinaDiaria(); assert.equal((await usoB()).certidoes, 5, 'renovação automática deixa 5 emissões para o cliente');
+  usou('certidoes', 4, 3); await rotinaDiaria(); assert.equal((await usoB()).certidoes, 5);
+  passo('certidão automática: até 10 por período, com 5 reservadas para o cliente pedir');
+
+  const pior = piorCaso({ planos: planos(), teto: TETO, modelo: cfg.ia.model });
+  for (const l of pior.linhas) assert.ok(l.lucroSobreCusto >= 1, `${l.plano} ${l.ciclo}: lucro de ${Math.round(l.lucroSobreCusto * 100)}% sobre o custo no pior caso`);
+  passo(`pior caso de custo: todo plano rende pelo menos o dobro do que gasta (menor: ${Math.round(Math.min(...pior.linhas.map(l => l.lucroSobreCusto)) * 100)}% sobre o custo)`);
 
   // Esqueci minha senha
   const novo = cliente();

@@ -12,10 +12,10 @@ import { enviarAlertas, enviarTeste } from './notify/alertas.js';
 import { enviarEmail } from './notify/canais.js';
 import { publicarDoDia, gerarCard, selecionarDoDia } from './notify/instagram.js';
 import * as certidoes from './certidoes/index.js';
-import { lerEdital } from './ia.js';
+import { prepararEdital, lerEdital } from './ia.js';
 import { norm, log, soDigitos, esc } from './util.js';
 import { SEGMENTOS } from './segmentos.js';
-import { planos, acesso, iniciarTeste, exigeAtivo, consumirIA, usoDoMes } from './planos.js';
+import { planos, acesso, iniciarTeste, exigeAtivo, exigeIA, consumirIA, devolverIA, usoDoMes } from './planos.js';
 import * as pagamentos from './pagamentos.js';
 import { chavesPush, inscrever, remover, aparelhos } from './notify/push.js';
 import * as paginas from './paginas.js';
@@ -262,6 +262,20 @@ export function criarApp() {
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(f.nome !== 'documento' ? f.nome : a.titulo + (f.tipo.includes('pdf') ? '.pdf' : ''))}`);
     res.send(f.buf);
   }));
+  /** Lê o edital descontando do plano: confere o saldo, trava o custo e só então gasta. */
+  async function lerNoPlano(req, entrada) {
+    exigeIA(req.empresa, req.usuario);
+    const pedido = await prepararEdital(entrada);
+    const n = pedido.leituras;
+    if (n > 1 && req.query.confirma !== '1') throw erro(`Este edital é escaneado (só imagem) e tem ${pedido.paginas} páginas. Ler este edital vale por ${n} leituras do seu plano. Quer continuar?`, 409);
+    consumirIA(req.empresa, req.usuario, n);
+    try { return await lerEdital(pedido); }
+    catch (e) {
+      if (!e.semCusto) throw e;
+      devolverIA(req.empresa, n); log('[ia]', e.message);
+      throw erro('A leitura por IA está fora do ar agora. Nada foi descontado do seu plano; tente de novo em alguns minutos.', 503);
+    }
+  }
   app.post('/api/oportunidades/:id/ler', exigeLogin, ok(async (req, res) => {
     const o = pegaOp(req.params.id);
     const arqs = await arquivosDaContratacao(o.cnpj, o.ano, o.seq);
@@ -269,8 +283,7 @@ export function criarApp() {
     if (!escolhido) throw erro('Esta contratação não tem documentos publicados no PNCP');
     const f = await baixarArquivo(escolhido.url);
     if (!f.tipo.includes('pdf') && f.buf.slice(0, 5).toString() !== '%PDF-') throw erro(`O edital está em formato ${f.tipo}. Baixe, extraia e envie o PDF em Ler edital.`);
-    consumirIA(req.empresa, req.usuario);
-    const r = await lerEdital({ pdf: f.buf });
+    const r = await lerNoPlano(req, { pdf: f.buf });
     res.json({ ...r, fonte: { oportunidade: o.id, documento: escolhido.titulo } });
   }));
   for (const [rota, campo] of [['favorito', 'favorito'], ['descartar', 'descartado']]) {
@@ -282,16 +295,14 @@ export function criarApp() {
     }));
   }
   app.post('/api/editais/ler', exigeLogin, express.raw({ type: ['application/pdf', 'application/octet-stream'], limit: '40mb' }), ok(async (req, res) => {
-    consumirIA(req.empresa, req.usuario);
-    const r = Buffer.isBuffer(req.body) && req.body.length ? await lerEdital({ pdf: req.body }) : await lerEdital({ texto: req.body?.texto });
-    res.json(r);
+    res.json(await lerNoPlano(req, Buffer.isBuffer(req.body) && req.body.length ? { pdf: req.body } : { texto: req.body?.texto }));
   }));
 
   /* ---------- Certidões ---------- */
   app.get('/api/certidoes', exigeLogin, (req, res) => res.json({ itens: certidoes.listar(req.empresa.id), automatico: canaisDisponiveis().certidoesApi }));
   app.post('/api/certidoes/:tipo/emitir', exigeLogin, ok(async (req, res) => {
-    if (!exigeAtivo(req.empresa, req.usuario).limites.certidoesApi) throw erro('A emissão automática de certidões faz parte dos planos Profissional e Obras.', 402);
-    res.json(await certidoes.emitir(req.empresa.id, req.params.tipo));
+    if (!exigeAtivo(req.empresa, req.usuario).limites.certidoes) throw erro('A emissão automática de certidões faz parte dos planos Profissional e Obras.', 402);
+    res.json(await certidoes.emitir(req.empresa, req.usuario, req.params.tipo));
   }));
   app.post('/api/certidoes/enviar', exigeLogin, express.raw({ type: ['application/pdf', 'application/octet-stream'], limit: '15mb' }), ok(async (req, res) => {
     if (!Buffer.isBuffer(req.body) || !req.body.length) throw erro('Envie o PDF da certidão');

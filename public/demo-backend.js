@@ -193,11 +193,11 @@
   const erro = m => { throw new Error(m); };
   const NAO_NO_AR = 'No protótipo esta ação fica desligada. Ela funciona quando o MontarX estiver no ar, no servidor.';
   const fimTeste = new Date(Date.now() + 14 * 86400e3).toISOString();
-  const ACESSO = () => ({ status: 'teste', plano: 'teste', nome: 'Teste grátis', ativo: true, testeAte: fimTeste, diasRestantes: 14, limites: { segmentos: 99, ia: 3, certidoesApi: true } });
+  const ACESSO = () => ({ status: 'teste', plano: 'teste', nome: 'Teste grátis', ativo: true, testeAte: fimTeste, diasRestantes: 14, limites: { segmentos: 99, ia: 3, certidoes: 5 } });
   const PLANOS = {
     essencial: { id: 'essencial', nome: 'Essencial', mensal: 79, anual: 790, resumo: 'Para quem vende produtos e quer receber as licitações certas.', itens: ['Radar do PNCP com até 3 segmentos', 'Alertas por e-mail, WhatsApp e notificação no celular', 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'] },
-    profissional: { id: 'profissional', nome: 'Profissional', mensal: 149, anual: 1490, destaque: true, resumo: 'Para quem disputa toda semana.', itens: ['Tudo do Essencial, com segmentos ilimitados', 'Emissão e renovação automática de certidões', 'Leitura de edital com IA: 20 por mês', 'Checklist de habilitação e documentos prontos'] },
-    obras: { id: 'obras', nome: 'Obras', mensal: 249, anual: 2490, resumo: 'Para construtoras e empresas de engenharia.', itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', 'Leitura de edital com IA: 60 por mês', 'Atendimento prioritário'] },
+    profissional: { id: 'profissional', nome: 'Profissional', mensal: 149, anual: 1490, destaque: true, resumo: 'Para quem disputa toda semana.', itens: ['Tudo do Essencial, com segmentos ilimitados', 'Emissão e renovação automática de certidões: até 10 por mês', 'Leitura de edital com IA: 20 por mês', 'Checklist de habilitação e documentos prontos'] },
+    obras: { id: 'obras', nome: 'Obras', mensal: 249, anual: 2490, resumo: 'Para construtoras e empresas de engenharia.', itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', 'Leitura de edital com IA: 40 por mês', 'Atendimento prioritário'] },
   };
   async function api(metodo, rota, corpo) {
     await pronto;

@@ -12,7 +12,7 @@ Este guia leva o MontarX do zero até a Play Store, já cobrando. Siga na ordem:
 |---|---|---|---|
 | Essencial | R$ 79 | R$ 790 | Vende produtos e quer os alertas (até 3 segmentos) |
 | Profissional | R$ 149 | R$ 1.490 | Disputa toda semana: segmentos ilimitados, certidões automáticas, 20 leituras de edital por IA |
-| Obras | R$ 249 | R$ 2.490 | Construtoras: tudo, montador de proposta e 60 leituras por IA |
+| Obras | R$ 249 | R$ 2.490 | Construtoras: tudo, montador de proposta e 40 leituras por IA |
 
 Com uma mistura de 40% Essencial, 45% Profissional e 15% Obras, o ticket médio fica perto de R$ 136, acima dos R$ 130 que calculamos para sobrar R$ 100 por empresa. Os preços mudam sem mexer no código, pela variável `PLANOS_PRECOS`.
 

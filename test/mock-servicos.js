@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const fx = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
-export const registro = { whatsapp: [], sms: [], instagram: [], infosimples: [], serpro: [], ia: [], pncp: 0, asaas: [], push: [], resend: [] };
+export const registro = { whatsapp: [], sms: [], instagram: [], infosimples: [], serpro: [], ia: [], pncp: 0, asaas: [], push: [], resend: [], contagens: 0, iaForaDoAr: false };
 
 const MUNICIPIOS = [['São Paulo', 'SP', '3550308'], ['Campinas', 'SP', '3509502'], ['Penápolis', 'SP', '3537305'], ['Belo Horizonte', 'MG', '3106200'], ['Uberlândia', 'MG', '3170206'], ['Curitiba', 'PR', '4106902'], ['Salvador', 'BA', '2927408'], ['Goiânia', 'GO', '5208707'], ['Recife', 'PE', '2611606'], ['Porto Alegre', 'RS', '4314902']];
 const OBJETOS = [
@@ -159,10 +159,15 @@ export function iniciarMock(porta) {
     res.status(201).end();
   });
 
-  // Anthropic
+  // Anthropic. A contagem imita a real: cerca de 3 caracteres por token, bem menos em tabela densa, e 1.600 tokens por página em imagem.
+  const tokensDe = corpo => corpo.messages.flatMap(x => x.content).reduce((n, c) => n + (c.type === 'document'
+    ? 1600 * (Buffer.from(c.source.data, 'base64').toString('latin1').match(/\/Type \/Page\b/g) || []).length
+    : Math.ceil(c.text.length / (c.text.includes('TABELA-DENSA') ? 1.1 : 3))), 0);
+  app.post('/anthropic/v1/messages/count_tokens', (req, res) => { registro.contagens++; res.json({ input_tokens: tokensDe(req.body) }); });
   app.post('/anthropic/v1/messages', (req, res) => {
+    if (registro.iaForaDoAr) return res.status(529).json({ type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } });
     const temDoc = req.body.messages?.[0]?.content?.some(c => c.type === 'document' && c.source?.data?.length > 1000);
-    registro.ia.push({ modelo: req.body.model, temDoc, chave: req.headers['x-api-key'] });
+    registro.ia.push({ tokens: tokensDe(req.body), saida: req.body.max_tokens, texto: req.body.messages[0].content.map(c => c.text || '').join(''), modelo: req.body.model, temDoc, chave: req.headers['x-api-key'] });
     const json = { orgao: 'Prefeitura Municipal de Penápolis', numero: 'CE 020/2026', modalidade: 'Concorrência Eletrônica', criterio: 'Maior desconto global', plataforma: 'BLL Compras', segmento: 'obras e engenharia', objeto: 'Recapeamento asfáltico em CBUQ em vias urbanas', valorEstimado: 'R$ 17.471.684,27', datas: [{ evento: 'Sessão de disputa', quando: '17/11/2026 14h01' }], exigencias: [{ grupo: 'Fiscal e trabalhista', item: 'CND federal', ref: '10.7.2.4' }], declaracoes: [{ texto: 'que inexistem fatos impeditivos para sua habilitação', ref: '10.7.5.2.3' }], alertas: ['Desconto linear obrigatório (9.7.2)'], meEpp: 'Não se aplica (4.2)' };
     res.json({ id: 'msg_1', type: 'message', role: 'assistant', content: [{ type: 'text', text: '```json\n' + JSON.stringify(json) + '\n```' }] });
   });

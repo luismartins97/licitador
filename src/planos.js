@@ -10,24 +10,24 @@ const BASE = {
     nome: 'Essencial', mensal: 79, anual: 790,
     resumo: 'Para quem vende produtos e quer receber as licitações certas.',
     itens: ['Radar do PNCP com até 3 segmentos', ALERTAS, 'Agenda de licitações com lembretes', 'Certidões guardadas, com aviso antes de vencer', 'Declarações no papel da sua empresa'],
-    limites: { segmentos: 3, ia: 0, certidoesApi: false, gestao: false },
+    limites: { segmentos: 3, ia: 0, certidoes: 0, gestao: false },
   },
   profissional: {
     nome: 'Profissional', mensal: 149, anual: 1490, destaque: true,
     resumo: 'Para quem disputa toda semana.',
-    itens: ['Tudo do Essencial, com segmentos ilimitados', 'Sala da sessão: chat organizado e prazos com aviso', 'Esclarecimento, impugnação, recurso e contrarrazões', 'Controle de contratos, medições e aditivos', ['Emissão e renovação automática de certidões', 'certidoesApi'], ['Leitura de edital com IA: 20 por mês', 'ia'], 'Checklist de habilitação e documentos prontos'],
-    limites: { segmentos: 99, ia: 20, certidoesApi: true, gestao: true },
+    itens: ['Tudo do Essencial, com segmentos ilimitados', 'Sala da sessão: chat organizado e prazos com aviso', 'Esclarecimento, impugnação, recurso e contrarrazões', 'Controle de contratos, medições e aditivos', ['Emissão e renovação automática de certidões: até 10 por mês', 'certidoesApi'], ['Leitura de edital com IA: 20 por mês', 'ia'], 'Checklist de habilitação e documentos prontos'],
+    limites: { segmentos: 99, ia: 20, certidoes: 10, gestao: true },
   },
   obras: {
     nome: 'Obras', mensal: 249, anual: 2490,
     resumo: 'Para construtoras e empresas de engenharia.',
-    itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', ['Leitura de edital com IA: 60 por mês', 'ia'], 'Atendimento prioritário'],
-    limites: { segmentos: 99, ia: 60, certidoesApi: true, gestao: true },
+    itens: ['Tudo do Profissional', 'Montador de proposta: planilha, cronograma e BDI', ['Leitura de edital com IA: 40 por mês', 'ia'], 'Atendimento prioritário'],
+    limites: { segmentos: 99, ia: 40, certidoes: 10, gestao: true },
   },
 };
 /** Durante o teste grátis: tudo liberado, com poucas leituras por IA (que têm custo por uso). */
-export const LIMITES_TESTE = { segmentos: 99, ia: 3, certidoesApi: true, gestao: true };
-const SEM_ACESSO = { segmentos: 0, ia: 0, certidoesApi: false, gestao: false };
+export const LIMITES_TESTE = { segmentos: 99, ia: 3, certidoes: 5, gestao: true };
+const SEM_ACESSO = { segmentos: 0, ia: 0, certidoes: 0, gestao: false };
 
 /** O que a vitrine pode prometer hoje: só entra como pronto o que está ligado no servidor. */
 function itensDeHoje(itens) {
@@ -89,20 +89,43 @@ export function exigeAtivo(emp, usuario) {
   return a;
 }
 
-/** Conta uma leitura de edital por IA no mês; recusa quando passa do limite do plano. */
-export function consumirIA(emp, usuario) {
+/* ---------- Recursos com custo por uso (leitura por IA e certidão automática) ----------
+   A cota vale para qualquer período de 31 dias, e não para o mês do calendário: assim um mês pago nunca dá direito a duas cotas.
+   O primeiro pagamento soma os dias que sobraram do teste; por isso, até 31 dias depois do teste, tudo conta na mesma cota. */
+const JANELA = 31 * 86400e3;
+/** Emissões guardadas para o cliente pedir quando quiser: a renovação automática não encosta nelas. */
+export const RESERVA_CERTIDOES = 5;
+const usoDe = id => J(q('SELECT uso FROM empresas WHERE id=?').get(id)?.uso);
+const fimDoTeste = emp => Date.parse(emp.teste_ate || '') || 0;
+const recentes = (emp, uso, tipo) => (Array.isArray(uso[tipo]) ? uso[tipo] : []).filter(t => Math.max(t, fimDoTeste(emp)) + JANELA > Date.now());
+const gravaUso = (id, tipo, lista) => q('UPDATE empresas SET uso=? WHERE id=?').run(JSON.stringify({ ...usoDe(id), [tipo]: lista }), id);
+
+/** Recusa quando não há saldo. Com pagamento atrasado, o acesso continua, mas o que tem custo espera a confirmação. */
+function exigeSaldo(emp, usuario, tipo, n, { limite, recurso, unidade }) {
   const a = exigeAtivo(emp, usuario);
-  const mes = agoraSP().data.slice(0, 7);
-  const uso = J(q('SELECT uso FROM empresas WHERE id=?').get(emp.id)?.uso);
-  const usadas = uso.mes === mes ? uso.ia || 0 : 0;
-  if (usadas >= a.limites.ia) {
-    throw erro402(a.limites.ia === 0 ? 'A leitura de edital com IA faz parte dos planos Profissional e Obras.' : `Você já usou as ${a.limites.ia} leituras por IA do mês. Elas renovam no dia 1º.`);
+  if (!a.limites[tipo]) throw erro402(`${recurso} faz parte dos planos Profissional e Obras.`);
+  if (a.status === 'atrasado') throw erro402(`${recurso} volta assim que o pagamento em aberto for confirmado.`);
+  const max = limite ?? a.limites[tipo], usadas = recentes(emp, usoDe(emp.id), tipo);
+  if (usadas.length + n > max) {
+    const volta = usadas[usadas.length + n - max - 1];
+    throw erro402(`Você já usou ${usadas.length} das ${max} ${unidade} do período.${volta ? ` A próxima libera em ${agoraSP(new Date(Math.max(volta, fimDoTeste(emp)) + JANELA)).data.split('-').reverse().join('/')}.` : ''}`);
   }
-  q('UPDATE empresas SET uso=? WHERE id=?').run(JSON.stringify({ ...uso, mes, ia: usadas + 1 }), emp.id);
-  return { usadas: usadas + 1, limite: a.limites.ia };
+  return usadas;
 }
+function consumir(emp, usuario, tipo, n, regra) {
+  const usadas = exigeSaldo(emp, usuario, tipo, n, regra);
+  gravaUso(emp.id, tipo, [...usadas, ...Array(n).fill(Date.now())]);
+}
+
+const IA = { recurso: 'A leitura de edital com IA', unidade: 'leituras por IA' };
+export const exigeIA = (emp, usuario) => { exigeSaldo(emp, usuario, 'ia', 1, IA); };
+export const consumirIA = (emp, usuario, n = 1) => consumir(emp, usuario, 'ia', n, IA);
+/** Devolve leituras que não chegaram a gastar (a IA recusou o pedido ou estava fora do ar). */
+export const devolverIA = (emp, n = 1) => gravaUso(emp.id, 'ia', recentes(emp, usoDe(emp.id), 'ia').slice(0, -n));
+/** Conta cada consulta paga, mesmo quando a certidão não sai: o fornecedor cobra igual. */
+export const consumirCertidao = (emp, usuario, limite) => consumir(emp, usuario, 'certidoes', 1, { limite, recurso: 'A emissão automática de certidões', unidade: 'emissões automáticas' });
 
 export function usoDoMes(emp) {
   const uso = J(emp.uso);
-  return { ia: uso.mes === agoraSP().data.slice(0, 7) ? uso.ia || 0 : 0 };
+  return { ia: recentes(emp, uso, 'ia').length, certidoes: recentes(emp, uso, 'certidoes').length };
 }

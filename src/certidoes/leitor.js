@@ -7,6 +7,11 @@ export async function textoDoPdf(buf) {
   const { text, totalPages } = await extractText(pdf, { mergePages: true });
   return { texto: String(text || ''), paginas: totalPages };
 }
+/** Texto de cada página: página escaneada volta vazia ou quase. */
+export async function paginasDoPdf(buf) {
+  const { text } = await extractText(await getDocumentProxy(new Uint8Array(buf)), { mergePages: false });
+  return text.map(t => String(t || ''));
+}
 
 export function interpretar(texto) {
   const t = texto.replace(/\s+/g, ' ');
