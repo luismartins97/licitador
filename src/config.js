@@ -67,7 +67,7 @@ export const cfg = {
 
   // Quem opera o serviço (aparece na política de privacidade, nos termos e no rodapé dos e-mails).
   operador: {
-    nome: e.EMPRESA_NOME || 'MontarX', cnpj: e.EMPRESA_CNPJ || '', contato: e.CONTATO_EMAIL || '', cidade: e.EMPRESA_CIDADE || '',
+    nome: e.EMPRESA_NOME || 'MontarX', cnpj: (e.EMPRESA_CNPJ || '').trim().replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5'), contato: e.CONTATO_EMAIL || '', cidade: e.EMPRESA_CIDADE || '',
   },
 
   planos: {
