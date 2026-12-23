@@ -10,8 +10,10 @@ import { preparaInteresses, avalia } from './match.js';
 import { linkPortal, slugOp, linkPublico } from './pncp.js';
 import { planos } from './planos.js';
 import { brl, dataBR, dataHoraBR, esc, corta } from './util.js';
+import { marcaSvg, marcaEm } from './marca.js';
+import { ESTADOS, urlLista, indice, filtra, carregar, quantas } from './vitrine.js';
+import { cartaoLista } from './inicio.js';
 
-const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
 const PREP = Object.fromEntries(Object.keys(SEGMENTOS).map(id => [id, preparaInteresses({ segmentos: [id] })]));
 
 /** Segmento que melhor descreve a oportunidade (para o convite "receba licitações como esta"). */
@@ -30,45 +32,27 @@ export function opPorSlug(slug) {
   return q('SELECT * FROM oportunidades WHERE cnpj=? AND ano=? AND seq=?').get(m[1], Number(m[2]), Number(m[3])) || null;
 }
 
-const CSS = `@font-face{font-family:"Schibsted Grotesk";font-weight:400;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Schibsted Grotesk";font-weight:600;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Schibsted Grotesk";font-weight:800;font-display:swap;src:url(/fontes/schibsted-grotesk-latin-800-normal.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f4ee);--mut:light-dark(#4a5550,#9fb5aa);--em:#00a86b;--emd:light-dark(#007a4e,#2fd394);--soft:light-dark(#f2f7f4,#0a241a);--pk:light-dark(#ffd6e0,#3b1a25);--pkink:light-dark(#6d0f2c,#ffc9d6);--ln:light-dark(#0b0f0d,#e8f4ee)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--emd)}h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance}h1{font-size:clamp(24px,4vw,36px);font-weight:800}h2{font-size:22px;font-weight:800;margin-top:28px}h3{font-size:17px}
-.wrap{max-width:860px;margin:0 auto;padding:0 18px}.top{background:var(--ink);color:var(--bg)}.top .wrap{display:flex;align-items:center;gap:10px;min-height:54px}
-.top a{color:inherit;text-decoration:none;font-weight:800;font-size:18px;display:flex;gap:10px;align-items:center}.top .dir{margin-left:auto;font-weight:600;font-size:15px}
-.mark{width:28px;height:28px;border-radius:6px;background:var(--em);display:grid;place-items:center}
-main{padding:22px 0 40px}.meta{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px}
-.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border:2px solid var(--ln);margin:18px 0}.fatos div{padding:12px 14px;border-bottom:1px solid #8883}.fatos b{display:block;font-size:18px}.fatos span{font-size:13px;color:var(--mut)}
-.valor{background:var(--em);color:#fff}.valor span{color:#e9fff5}
-.btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 16px;border:2px solid var(--ln);color:var(--ink);text-decoration:none;font-weight:700;background:var(--bg);cursor:pointer;font:inherit;font-weight:700}
-.btn.pri{background:var(--ink);color:var(--bg)}.btn.em{background:var(--em);border-color:var(--em);color:#fff}
-.cta{background:var(--soft);border-left:8px solid var(--em);padding:18px;margin:24px 0}.cta p{margin:.3em 0 .8em}
-ul.itens{padding-left:20px}ul.itens li{margin:4px 0}.k{color:var(--mut);font-size:13px}.urg{color:#c2185b;font-weight:700}
-.lista{display:grid;gap:12px;margin-top:16px}.op{border:2px solid var(--ln);padding:14px 16px;display:grid;gap:4px;text-decoration:none;color:var(--ink)}.op b{font-size:17px}.op .v{font-weight:800}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.chips a{border:1.5px solid var(--ln);padding:6px 10px;text-decoration:none;color:var(--ink);font-size:14px;white-space:nowrap}
-@media (max-width:700px){.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-inline:-18px;padding-inline:18px;scrollbar-width:thin}}.chips a[aria-current]{background:var(--ink);color:var(--bg)}
-form.f{display:flex;gap:8px;align-items:end;flex-wrap:wrap}select,input{font:inherit;min-height:44px;padding:8px;border:2px solid var(--ln);background:var(--bg);color:var(--ink)}
-.legal h2{font-size:19px}.legal p,.legal li{max-width:72ch}
-footer{border-top:2px solid var(--ln);padding:18px 0 30px;font-size:14px;color:var(--mut)}footer a{margin-right:14px}`;
+/** Nome do segmento no meio da frase, sem estragar siglas. */
+export const minusculo = s => s.toLowerCase().replace(/\bepi\b/, 'EPI');
 
-const MARCA = `<span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z" fill="#fff"/><path d="M5 8l2 2 4-4" stroke="#00a86b" stroke-width="2" fill="none"/></svg></span>Licitador`;
-
-function layout({ titulo, desc, corpo, og, canonical, logado, noindex }) {
-  const t = esc(titulo);
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${t}</title><meta name="description" content="${esc(desc || '')}"><meta name="theme-color" content="#0b0f0d">
-${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ? '<meta name="robots" content="noindex">' : ''}
-<meta property="og:site_name" content="Licitador"><meta property="og:title" content="${t}"><meta property="og:description" content="${esc(desc || '')}">
+/** Moldura das páginas públicas. inteira: o corpo cuida da própria largura (página inicial). ld: dados estruturados (schema.org). */
+export function layout({ titulo, desc, corpo, og, canonical, logado, noindex, ld, inteira }) {
+  const t = esc(titulo), d = esc(desc || ''), img = esc(og || cfg.appUrl + '/icones/compartilhar.jpg');
+  const rede = u => (/instagram/.test(u) ? 'Instagram' : /facebook/.test(u) ? 'Facebook' : /linkedin/.test(u) ? 'LinkedIn' : /youtube/.test(u) ? 'YouTube' : new URL(u).host);
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${t}</title><meta name="description" content="${d}"><meta name="theme-color" content="#07231a">
+<script>try{const t=localStorage.getItem('lt_tema');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="max-image-preview:large">'}${cfg.googleVerificacao ? `<meta name="google-site-verification" content="${esc(cfg.googleVerificacao)}">` : ''}
+<meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="Licitador"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}">
 <meta property="og:type" content="website">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
-${og ? `<meta property="og:image" content="${esc(og)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ''}
-<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icones/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
-<style>${CSS}</style></head><body>
-<header class="top"><div class="wrap"><a href="/">${MARCA}</a><a class="dir" href="${logado ? '/#oportunidades' : '/hoje'}">${logado ? 'Minhas oportunidades' : 'Licitações de hoje'}</a></div></header>
-<main class="wrap">${corpo}</main>
-<footer><div class="wrap"><p>O Licitador é um serviço privado e não é órgão público. As licitações vêm do <a href="https://pncp.gov.br" rel="noopener">Portal Nacional de Contratações Públicas (PNCP)</a>; confira sempre o edital oficial.</p>
-<p><a href="/hoje">Licitações de hoje</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/excluir-conta">Excluir conta</a>${cfg.operador.contato ? `<a href="mailto:${esc(cfg.operador.contato)}">Contato</a>` : ''}</p></div></footer>
+<meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icones/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icones/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
+<link rel="preload" href="/fontes/schibsted-grotesk-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/site.css">
+${ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
+<header class="top"><div class="wrap"><a class="marca" href="/">${marcaSvg({ id: 'top' })}Licitador</a><nav aria-label="Principal"><a href="/licitacoes">Licitações</a>${logado ? '<a class="btn vivo" href="/app">Abrir o app</a>' : '<a class="so-largo" href="/#como-funciona">Como funciona</a><a class="so-largo" href="/#planos">Planos</a><a href="/app">Entrar</a><a class="btn vivo so-largo" href="/?cadastro=1&amp;origem=topo">Testar grátis</a>'}</nav></div></header>
+${inteira ? `<main style="padding-top:0">${corpo}</main>` : `<main><div class="wrap estreito">${corpo}</div></main>`}
+<footer><div class="wrap"><p class="links"><a href="/licitacoes">Licitações abertas</a><a href="/hoje">Publicadas hoje</a>${cfg.android.loja ? `<a href="${esc(cfg.android.loja)}" rel="noopener">App na Play Store</a>` : ''}${cfg.redes.map(u => `<a href="${esc(u)}" rel="noopener me">${esc(rede(u))}</a>`).join('')}<a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/excluir-conta">Excluir conta</a>${cfg.operador.contato ? `<a href="mailto:${esc(cfg.operador.contato)}">Contato</a>` : ''}</p>
+<p>O Licitador é um serviço privado e não é órgão público. As licitações vêm do <a href="https://pncp.gov.br" rel="noopener">Portal Nacional de Contratações Públicas (PNCP)</a>; confira sempre o edital oficial.</p></div></footer>
 </body></html>`;
 }
 
@@ -78,16 +62,20 @@ const prazoTxt = iso => {
   if (dias < 0) return 'Prazo encerrado';
   return `${dataHoraBR(iso)} <span class="${dias <= 3 ? 'urg' : ''}">(${dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `faltam ${dias} dias`})</span>`;
 };
-const linkCadastro = (seg, uf, origem) => `/?${new URLSearchParams({ cadastro: '1', ...(seg ? { seg } : {}), ...(uf ? { uf } : {}), origem })}`;
+export const linkCadastro = (seg, uf, origem) => `/?${new URLSearchParams({ cadastro: '1', ...(seg ? { seg } : {}), ...(uf ? { uf } : {}), origem })}`;
 
-export function paginaOportunidade(o, { logado } = {}) {
+export async function paginaOportunidade(o, { logado } = {}) {
   const slug = slugOp(o);
   const url = linkPublico(o);
   const seg = segmentoDe(o);
   const aberta = !o.encerramento || Date.parse(o.encerramento) > Date.now();
   const itens = String(o.itens_texto || '').split(' | ').map(s => s.trim()).filter(Boolean);
   const msgWa = `${corta(o.objeto, 140)} · ${o.municipio}/${o.uf} · ${brl(o.valor)} · propostas até ${dataBR(o.encerramento)}\n${url}`;
+  const ix = await indice();
+  const parecidas = seg ? carregar([...filtra(ix, seg.id, o.uf), ...filtra(ix, seg.id, '')].map(l => l.id).filter((x, i, a) => x !== o.id && a.indexOf(x) === i).slice(0, 4)) : [];
+  const trilha = [['Licitações', '/licitacoes'], ...(seg ? [[seg.nome, urlLista(seg.id)]] : []), ...(ESTADOS[o.uf] ? [[ESTADOS[o.uf], urlLista(seg?.id, o.uf)]] : [])];
   const corpo = `
+  <nav class="trilha" aria-label="Você está em">${trilha.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join('<span aria-hidden="true">›</span>')}</nav>
   <div class="meta"><span>${esc(o.modalidade)}</span><span>${esc(o.municipio)}/${esc(o.uf)}</span>${o.srp ? '<span>Registro de preços</span>' : ''}${aberta ? '' : '<span class="urg">Encerrada</span>'}</div>
   <h1 style="margin-top:8px">${esc(corta(o.objeto, 260))}</h1>
   <p class="meta" style="margin-top:8px">${esc(o.orgao)}${o.unidade ? ' · ' + esc(o.unidade) : ''}</p>
@@ -100,15 +88,16 @@ export function paginaOportunidade(o, { logado } = {}) {
   ${o.info ? `<p>${esc(corta(o.info, 600))}</p>` : ''}
   ${itens.length ? `<h2>Itens</h2><ul class="itens">${itens.slice(0, 12).map(i => `<li>${esc(corta(i, 160))}</li>`).join('')}</ul>${itens.length > 12 ? `<p class="k">E mais ${itens.length - 12} itens no edital.</p>` : ''}` : ''}
   <div class="btns">
-    <a class="btn pri" href="${esc(linkPortal(o))}" rel="noopener">Ver edital no PNCP</a>
+    <a class="btn em" href="${esc(linkPortal(o))}" rel="noopener">Ver edital no PNCP</a>
     <a class="btn" href="https://wa.me/?text=${encodeURIComponent(msgWa)}" rel="noopener">Enviar pelo WhatsApp</a>
     <button class="btn" type="button" id="copiar">Copiar link</button>
     ${logado ? `<button class="btn" type="button" id="fav">☆ Favoritar</button>` : ''}
   </div>
-  ${logado ? `<div class="cta"><b>Esta oportunidade também está no seu radar.</b><p>Abra o app para ver os documentos, ler o edital com IA e montar a proposta.</p><a class="btn em" href="/#oportunidades">Abrir minhas oportunidades</a></div>`
-    : `<div class="cta"><h3>${seg ? `Vende para o setor de ${esc(seg.nome.toLowerCase())}?` : 'Vende para prefeituras e governo?'}</h3>
+  ${logado ? `<div class="cta"><h3>Esta oportunidade também está no seu radar</h3><p>Abra o app para ver os documentos, ler o edital com IA e montar a proposta.</p><a class="btn vivo" href="/app#oportunidades">Abrir minhas oportunidades</a></div>`
+    : `<div class="cta"><h3>${seg ? `Sua empresa trabalha com ${esc(minusculo(seg.nome))}?` : 'Vende para prefeituras e governo?'}</h3>
     <p>Receba licitações como esta no seu celular, assim que forem publicadas, com as certidões e a proposta prontas. ${cfg.planos.testeDias} dias grátis, sem cartão.</p>
-    <a class="btn em" href="${esc(linkCadastro(seg?.id, o.uf, 'o'))}">Quero receber licitações${seg ? ' de ' + esc(seg.nome.toLowerCase()) : ''}</a></div>`}
+    <a class="btn vivo" href="${esc(linkCadastro(seg?.id, o.uf, 'o'))}">Quero receber licitações${seg ? ' de ' + esc(minusculo(seg.nome)) : ''}</a></div>`}
+  ${parecidas.length ? `<h2>Licitações parecidas</h2><div class="lista">${parecidas.map(cartaoLista).join('')}</div>` : ''}
   <p class="k">Fonte: PNCP, contratação ${esc(o.id)}. Dados públicos atualizados pelo radar do Licitador.</p>
   <script>
   document.getElementById('copiar').onclick=async e=>{try{if(navigator.share){await navigator.share({title:document.title,url:${JSON.stringify(url)}});return}await navigator.clipboard.writeText(${JSON.stringify(url)});e.target.textContent='Link copiado'}catch{}};
@@ -117,32 +106,29 @@ export function paginaOportunidade(o, { logado } = {}) {
   return layout({
     titulo: `${corta(o.objeto, 90)} · ${o.municipio}/${o.uf}`,
     desc: `${o.modalidade} · ${o.orgao} · valor estimado ${brl(o.valor)} · propostas até ${dataBR(o.encerramento)}`,
-    corpo, og: `${cfg.appUrl}/og/${slug}.jpg`, canonical: url, logado,
+    corpo, og: `${cfg.appUrl}/og/${slug}.jpg`, canonical: url, logado, noindex: !aberta,
+    ld: [{ '@type': 'BreadcrumbList', itemListElement: [...trilha, [corta(o.objeto, 90), `/o/${slug}`]].map(([name, h], i) => ({ '@type': 'ListItem', position: i + 1, name, item: cfg.appUrl + h })) }],
   });
 }
 
+export const paginaErro = () => layout({ titulo: 'Algo deu errado · Licitador', noindex: true, corpo: '<h1>Não consegui abrir esta página</h1><p>Tente de novo em alguns instantes.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
+
 export function paginaNaoEncontrada() {
-  return layout({ titulo: 'Oportunidade não encontrada · Licitador', noindex: true, corpo: '<h1>Não encontramos esta oportunidade</h1><p>Ela pode ter sido encerrada ou o link está incompleto.</p><div class="btns"><a class="btn pri" href="/hoje">Ver licitações de hoje</a></div>' });
+  return layout({ titulo: 'Oportunidade não encontrada · Licitador', noindex: true, corpo: '<h1>Não encontramos esta oportunidade</h1><p>Ela pode ter sido encerrada ou o link está incompleto.</p><div class="btns"><a class="btn em" href="/licitacoes">Ver licitações abertas</a></div>' });
 }
 
-export function paginaHoje({ seg, uf, logado }) {
+/** Link da bio do Instagram: o que entrou no radar nas últimas 48 horas. */
+export async function paginaHoje({ logado }) {
+  const ix = await indice();
   const desde = new Date(Date.now() - 48 * 3600e3).toISOString().replace('T', ' ').slice(0, 19);
-  let ops = q(`SELECT * FROM oportunidades WHERE coletado_em >= ? AND (encerramento IS NULL OR encerramento > ?) ${uf ? 'AND uf=?' : ''} ORDER BY valor DESC LIMIT 3000`)
-    .all(desde, new Date().toISOString(), ...(uf ? [uf] : []));
-  if (seg && PREP[seg]) ops = ops.filter(o => avalia(o, PREP[seg]));
-  const total = ops.length;
-  ops = ops.slice(0, 40);
-  const qs = (s, u) => { const p = new URLSearchParams(); if (s) p.set('seg', s); if (u) p.set('uf', u); const t = p.toString(); return '/hoje' + (t ? '?' + t : ''); };
-  const nomeSeg = seg && SEGMENTOS[seg] ? SEGMENTOS[seg].nome : null;
-  const corpo = `
-  <h1>Licitações abertas${nomeSeg ? ` · ${esc(nomeSeg)}` : ''}${uf ? ` em ${esc(uf)}` : ''}</h1>
-  <p class="meta" style="margin-top:6px">Publicadas no PNCP nas últimas 48 horas e ainda recebendo propostas · ${dataBR(new Date().toISOString())}</p>
-  ${logado ? '' : `<div class="cta"><b>Receba só as do seu segmento, direto no celular.</b><p>Alertas por notificação, WhatsApp e e-mail. ${cfg.planos.testeDias} dias grátis.</p><a class="btn em" href="${esc(linkCadastro(seg, uf, 'hoje'))}">Criar minha conta grátis</a></div>`}
-  <nav class="chips" aria-label="Segmentos"><a href="${qs('', uf)}" ${!seg ? 'aria-current="page"' : ''}>Todos</a>${Object.entries(SEGMENTOS).map(([id, s]) => `<a href="${qs(id, uf)}" ${seg === id ? 'aria-current="page"' : ''}>${esc(s.nome)}</a>`).join('')}</nav>
-  <form class="f" method="get" action="/hoje">${seg ? `<input type="hidden" name="seg" value="${esc(seg)}">` : ''}<label>Estado<br><select name="uf" onchange="this.form.submit()"><option value="">Brasil inteiro</option>${UFS.map(u => `<option ${u === uf ? 'selected' : ''}>${u}</option>`).join('')}</select></label><noscript><button class="btn">Filtrar</button></noscript></form>
-  <p class="k" style="margin-top:12px">${total} licitação${total === 1 ? '' : 'ões'}${total > ops.length ? `; mostrando as ${ops.length} de maior valor` : ''}.</p>
-  <div class="lista">${ops.map(o => `<a class="op" href="/o/${slugOp(o)}"><span class="k">${esc(o.modalidade)} · ${esc(o.municipio)}/${esc(o.uf)}</span><b>${esc(corta(o.objeto, 170))}</b><span class="k">${esc(o.orgao)}</span><span><span class="v">${brl(o.valor)}</span> · propostas até ${dataBR(o.encerramento)}</span></a>`).join('') || '<p>Nenhuma licitação nova com esses filtros agora. O radar consulta o PNCP de hora em hora.</p>'}</div>`;
-  return layout({ titulo: `Licitações abertas hoje${nomeSeg ? ' · ' + nomeSeg : ''}${uf ? ' · ' + uf : ''} · Licitador`, desc: 'Licitações publicadas no PNCP nas últimas 48 horas, por segmento e estado.', corpo, canonical: cfg.appUrl + qs(seg, uf), logado });
+  const novas = filtra(ix).filter(l => l.coletado_em >= desde).sort((a, b) => b.valor - a.valor);
+  const ops = carregar(novas.slice(0, 40).map(l => l.id));
+  const corpo = `<h1>Licitações publicadas hoje e ontem</h1>
+  <p>${novas.length.toLocaleString('pt-BR')} novas no PNCP nas últimas 48 horas e ainda recebendo propostas${novas.length > ops.length ? `. Aqui estão as ${ops.length} de maior valor` : ''}.</p>
+  <div class="listagem"><ul class="chips" aria-label="Segmentos">${Object.entries(SEGMENTOS).map(([id, s]) => `<li><a href="${urlLista(id)}">${esc(s.nome)} <small>${quantas(ix, id).toLocaleString('pt-BR')}</small></a></li>`).join('')}</ul></div>
+  ${logado ? '' : `<div class="cta"><h3>Receba só as do seu segmento</h3><p>Alertas direto no celular e por e-mail. ${cfg.planos.testeDias} dias grátis, sem cartão.</p><a class="btn vivo" href="${esc(linkCadastro('', '', 'hoje'))}">Criar minha conta grátis</a></div>`}
+  <div class="lista">${ops.map(cartaoLista).join('') || '<p>Nada novo nas últimas 48 horas. <a href="/licitacoes">Veja todas as abertas</a>.</p>'}</div>`;
+  return layout({ titulo: 'Licitações de hoje: publicadas nas últimas 48 horas | Licitador', desc: 'Licitações que acabaram de sair no PNCP e ainda recebem propostas, com valor, prazo e edital.', corpo, canonical: cfg.appUrl + '/hoje', logado });
 }
 
 /** Imagem 1200x630 para a prévia do link no WhatsApp, Facebook e LinkedIn. */
@@ -156,13 +142,13 @@ export async function imagemOg(o) {
   if (atual.trim()) linhas.push(atual.trim());
   const l = linhas.slice(0, 3); if (linhas.length > 3) l[2] = l[2].replace(/[\s,.;:]*$/, '') + '…';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-    <rect width="1200" height="630" fill="#ffffff"/><rect width="1200" height="96" fill="#0b0f0d"/>
-    <rect x="56" y="24" width="48" height="48" rx="8" fill="#00a86b"/><path d="M68 32h17l7 7v25H68z" fill="#fff"/><path d="M73 50l5 5 9-9" stroke="#00a86b" stroke-width="4" fill="none"/>
+    <rect width="1200" height="630" fill="#ffffff"/><rect width="1200" height="96" fill="#07231a"/>
+    ${marcaEm(56, 22, 52)}
     <text x="122" y="62" font-size="32" font-weight="700" fill="#ffffff">Licitador</text>
     <text x="1144" y="62" font-size="24" fill="#9fb5aa" text-anchor="end">${esc(corta(o.modalidade, 34))} · ${esc(corta(o.municipio, 22))}/${esc(o.uf)}</text>
     ${l.map((t, i) => `<text x="56" y="${178 + i * 56}" font-size="44" font-weight="800" fill="#0b0f0d">${esc(t)}</text>`).join('')}
-    <rect x="0" y="470" width="1200" height="160" fill="#00a86b"/>
-    <text x="56" y="528" font-size="26" fill="#e9fff5">Valor estimado</text><text x="56" y="586" font-size="52" font-weight="800" fill="#ffffff">${esc(brl(o.valor))}</text>
+    <defs><linearGradient id="pe"><stop offset="0" stop-color="#0d4733"/><stop offset="1" stop-color="#04140d"/></linearGradient></defs><rect x="0" y="470" width="1200" height="160" fill="url(#pe)"/>
+    <text x="56" y="528" font-size="26" fill="#e9fff5">Valor estimado</text><text x="56" y="586" font-size="52" font-weight="800" fill="#5dffb4">${esc(brl(o.valor))}</text>
     <text x="1144" y="528" font-size="26" fill="#e9fff5" text-anchor="end">Propostas até</text><text x="1144" y="586" font-size="44" font-weight="800" fill="#ffffff" text-anchor="end">${esc(dataBR(o.encerramento) || '—')}</text>
   </svg>`;
   const buf = await sharp(Buffer.from(svg)).jpeg({ quality: 84 }).toBuffer();
@@ -240,12 +226,16 @@ export function paginaExcluirConta() {
   <h2>Por e-mail</h2><p>Se não conseguir entrar, escreva para ${contato()} a partir do e-mail cadastrado, com o assunto “Excluir minha conta”. Respondemos e concluímos em até 15 dias.</p>
   <h2>O que é apagado</h2><ul><li>Conta, dados da empresa, logotipo e documentos gerados.</li><li>Certidões e editais enviados.</li><li>Interesses, alertas e aparelhos cadastrados para notificação.</li></ul>
   <h2>O que fica guardado</h2><p>Registros de pagamento e notas fiscais, pelo prazo exigido pela legislação fiscal (5 anos). Cópias de segurança são sobrescritas em até 30 dias.</p>
-  <div class="btns"><a class="btn pri" href="/#plano">Entrar e excluir minha conta</a></div></article>`;
+  <div class="btns"><a class="btn em" href="/app#plano">Entrar e excluir minha conta</a></div></article>`;
   return layout({ titulo: 'Excluir conta · Licitador', desc: 'Como excluir sua conta e seus dados do Licitador.', corpo, canonical: cfg.appUrl + '/excluir-conta' });
 }
 
-export function sitemap() {
-  const ops = q('SELECT cnpj, ano, seq FROM oportunidades WHERE encerramento IS NULL OR encerramento > ? ORDER BY coletado_em DESC LIMIT 20000').all(new Date().toISOString());
-  const urls = ['/hoje', '/privacidade', '/termos', ...Object.keys(SEGMENTOS).map(s => `/hoje?seg=${s}`), ...ops.map(o => `/o/${slugOp(o)}`)];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(u => `<url><loc>${esc(cfg.appUrl + u)}</loc></url>`).join('')}</urlset>`;
+/** Só entram listas com licitação aberta e licitações ainda recebendo proposta. Limite do Google: 50 mil endereços por arquivo. */
+export async function sitemap() {
+  const ix = await indice(), dia = t => String(t || '').slice(0, 10), hoje = dia(ix.linhas[0]?.coletado_em);
+  const segs = Object.keys(SEGMENTOS), ufs = Object.keys(ESTADOS);
+  const listas = [['', ''], ...segs.map(s => [s, '']), ...ufs.map(u => ['', u]), ...segs.flatMap(s => ufs.map(u => [s, u]))].filter(([s, u]) => quantas(ix, s, u) >= (s && u ? 3 : 1));
+  const ops = q('SELECT cnpj, ano, seq, coletado_em FROM oportunidades WHERE encerramento IS NULL OR encerramento > ? ORDER BY coletado_em DESC LIMIT 45000').all(new Date().toISOString());
+  const urls = [['/', hoje], ['/hoje', hoje], ...listas.map(([s, u]) => [urlLista(s, u), hoje]), ['/privacidade'], ['/termos'], ...ops.map(o => [`/o/${slugOp(o)}`, dia(o.coletado_em)])];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(([u, d]) => `<url><loc>${esc(cfg.appUrl + u)}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('')}</urlset>`;
 }

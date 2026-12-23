@@ -2,10 +2,12 @@
 <html lang="pt-BR" data-modo="servidor">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Licitador: licitações e editais</title>
 <meta name="description" content="Licitações do PNCP no seu celular, com certidões em dia e a proposta pronta.">
-<meta name="theme-color" content="#0b0f0d">
+<meta name="theme-color" content="#0d4733">
+<script>try{const t=localStorage.getItem('lt_tema');if(t)document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icones/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icones/favicon-32.png" sizes="32x32" type="image/png">
@@ -227,13 +229,14 @@ textarea{min-height:140px;resize:vertical}
 @media(max-width:600px){.logo-row{grid-template-columns:1fr}label.w2{grid-column:auto}.tl li{grid-template-columns:1fr;gap:2px}.doc{grid-template-columns:auto minmax(0,1fr)}.doc>button{grid-column:2}.sheet{padding:18px 16px}table{font-size:13px}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--hair)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
 </style>
+<link rel="stylesheet" href="/tema.css">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="top"><div class="wrap">
-  <span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z" fill="#fff"/><path d="M5 8l2 2 4-4" stroke="#00a86b" stroke-width="2" fill="none"/></svg></span>
+  <span class="mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="mk0f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d4733"/><stop offset="1" stop-color="#04140d"/></linearGradient><linearGradient id="mk0v" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00a86b"/><stop offset="1" stop-color="#5dffb4"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#mk0f)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><path d="M116 118a22 22 0 0 1 22-22h38a22 22 0 0 1 22 22v196h196a22 22 0 0 1 22 22v38a22 22 0 0 1-22 22H138a22 22 0 0 1-22-22z" fill="#fff"/><path d="M226 286V108a178 178 0 0 1 178 178z" fill="url(#mk0v)"/><path d="M256 224l26 26 56-56" fill="none" stroke="#062a1c" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span>
   <span class="brand">Licitador<small id="brandTag"></small></span>
-  <span class="save" id="saveStatus"></span><span class="conta" id="conta"></span>
+  <span class="save" id="saveStatus"></span><button class="temaBt" id="btnTema" type="button" aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button><span class="conta" id="conta"></span>
 </div></div>
 
 <section class="band" id="band"><div class="wrap">
@@ -416,7 +419,8 @@ textarea{min-height:140px;resize:vertical}
 
 <!-- OPORTUNIDADES -->
 <section class="view" id="v-oportunidades">
-  <div class="opHead"><div><h2>Oportunidades no PNCP</h2><p class="sub" id="opSub">Licitações com propostas abertas, atualizadas automaticamente.</p></div></div>
+  <div class="opHead"><div><h2>Seu radar de licitações</h2><p class="sub" id="opSub">Licitações com propostas abertas, atualizadas automaticamente.</p></div></div>
+  <div class="resumo" id="opResumo" role="group" aria-label="Resumo do radar"></div>
   <div class="filtros">
     <div class="seg" role="group" aria-label="Quais oportunidades"><button data-f="meus" aria-pressed="true">Para mim</button><button data-f="todas" aria-pressed="false">Todas abertas</button><button data-f="favoritos" aria-pressed="false">Favoritas</button></div>
     <label class="grow">Buscar<input id="opBusca" placeholder="ex.: caderno, CBUQ, merenda" autocomplete="off"></label>
@@ -458,24 +462,28 @@ textarea{min-height:140px;resize:vertical}
 </main>
 
 <section class="login hide" id="login" aria-label="Entrar">
-  <div class="loginBox">
-    <div class="loginBrand"><span class="mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3z" fill="#fff"/><path d="M5 8l2 2 4-4" stroke="#00a86b" stroke-width="2" fill="none"/></svg></span><b>Licitador</b></div>
+  <div class="lgLado"><div class="radar" aria-hidden="true"></div><div class="loginBrand"><span class="mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="mk1f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d4733"/><stop offset="1" stop-color="#04140d"/></linearGradient><linearGradient id="mk1v" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#00a86b"/><stop offset="1" stop-color="#5dffb4"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#mk1f)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><path d="M116 118a22 22 0 0 1 22-22h38a22 22 0 0 1 22 22v196h196a22 22 0 0 1 22 22v38a22 22 0 0 1-22 22H138a22 22 0 0 1-22-22z" fill="#fff"/><path d="M226 286V108a178 178 0 0 1 178 178z" fill="url(#mk1v)"/><path d="M256 224l26 26 56-56" fill="none" stroke="#062a1c" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></g></svg></span><b>Licitador</b></div>
     <h1 id="lgTitulo">As licitações certas, com a proposta pronta.</h1>
-    <p class="sub">Radar do PNCP, alertas no celular, por e-mail e WhatsApp, certidões em dia e documentos no papel da sua empresa.</p>
+    <p>Radar do PNCP, alertas no celular, certidões em dia e documentos no papel da sua empresa.</p></div>
+  <div class="loginBox">
+    <h2 id="lgH2">Bem-vindo ao Licitador</h2>
     <p class="lgSeg hide" id="lgSeg"></p>
-    <div class="seg" role="group"><button data-lg="entrar" aria-pressed="true">Entrar</button><button data-lg="cadastro" aria-pressed="false">Criar conta</button></div>
+    <div class="seg" role="group" id="lgModos"><button data-lg="entrar" aria-pressed="true">Entrar</button><button data-lg="cadastro" aria-pressed="false">Criar conta</button></div>
     <form id="lgForm" class="lgForm">
       <label class="lgCad hide">Seu nome<input id="lgNome" autocomplete="name"></label>
       <label class="lgCad hide">Razão social da empresa<input id="lgRazao" autocomplete="organization"></label>
-      <label>E-mail<input id="lgEmail" type="email" autocomplete="email" required></label>
-      <label>Senha<input id="lgSenha" type="password" autocomplete="current-password" minlength="8" required></label>
+      <label id="lgLEmail">E-mail<input id="lgEmail" type="email" autocomplete="email" required></label>
+      <label id="lgLSenha"><span id="lgTSenha">Senha</span><span class="senha"><input id="lgSenha" type="password" autocomplete="current-password" minlength="8" required><button type="button" id="lgVer" aria-pressed="false">Mostrar</button></span></label>
       <button class="pri" type="submit" id="lgBtn">Entrar</button>
-      <p class="bad" id="lgErro"></p>
+      <p class="bad" id="lgErro" role="alert"></p>
+      <button type="button" class="txt" id="lgEsqueci">Esqueci minha senha</button>
       <p class="lgLegal lgCad hide">Ao criar a conta você aceita os <a href="/termos" target="_blank">Termos de uso</a> e a <a href="/privacidade" target="_blank">Política de privacidade</a>. Teste grátis, sem cartão.</p>
     </form>
     <p class="lgLegal">O Licitador é um serviço privado, não é órgão público. As licitações vêm do Portal Nacional de Contratações Públicas (PNCP). <a href="/hoje">Ver licitações de hoje</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a></p>
   </div>
 </section>
+<nav class="barra" aria-label="Navegação principal"><a href="#oportunidades"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12V3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5"/><path d="M12 12l6.4-6.4"/></svg></span>Radar</a><a href="#alertas"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20.5h4"/></svg></span>Alertas</a><a href="#certidoes"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.5-8 10-4.600-1.500-8-5-8-10V6zM8.500 12l2.500 2.500 4.500-4.500"/></svg></span>Certidões</a><a href="#novo-edital"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>Ler edital</a><button type="button" id="btnMais" aria-haspopup="dialog" aria-expanded="false"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>Mais</button></nav>
+<div class="folha" id="folha" role="dialog" aria-modal="true" aria-label="Mais opções"><div id="folhaLista"></div></div>
 <div class="toast hide" id="toast" role="status"></div>
 
 <script>
@@ -951,7 +959,7 @@ function renderAI(){const v=S.ai;if(!v){$('#aiOut').innerHTML='';return}const L=
 
 /* ================= NAVEGAÇÃO E EVENTOS ================= */
 const VIEWS=['oportunidades','alertas','certidoes','plano','painel','proposta','documentos','habilitacao','empresa','edital','novo-edital'];const CE020=['proposta','documentos','habilitacao','edital'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(MODO?'oportunidades':'proposta');$('#band').classList.toggle('hide',!CE020.includes(v));window.dispatchEvent(new CustomEvent('lf:view',{detail:v}));VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));$$('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});const t=$('.tabs').offsetTop;if(window.scrollY>t)window.scrollTo(0,t)}
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):(MODO?'oportunidades':'proposta');$('#band').classList.toggle('hide',!CE020.includes(v));window.dispatchEvent(new CustomEvent('lf:view',{detail:v}));VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));$$('.tabs a,.barra a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(route.v&&route.v!==v)window.scrollTo(0,0);route.v=v;const at=$('.tabs [aria-current]');if(at)$('.tabs .wrap').scrollTo({left:at.offsetLeft-80})}
 function renderAll(){R=calc(S.d);$('#dIn').value=NF.format(S.d/100);$('#dRange').value=Math.min(3000,S.d);renderProposta();renderPerfil();renderDocs();renderCk();renderEdital();renderAI()}
 
 $('#dIn').addEventListener('input',e=>{const v=parseNum(e.target.value);if(!isNaN(v))setD(v*100,'in')});

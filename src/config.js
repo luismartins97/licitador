@@ -73,12 +73,16 @@ export const cfg = {
     carenciaDias: num(e.CARENCIA_DIAS, 5),
     precos: json(e.PLANOS_PRECOS, {}),
   },
+  // Divulgação: selo do Google Search Console (o conteúdo da meta tag) e perfis públicos que aparecem no site.
+  googleVerificacao: e.GOOGLE_VERIFICACAO || '',
+  redes: lista(e.REDES_SOCIAIS),
+
   asaas: { base: (e.ASAAS_URL || 'https://api.asaas.com/v3').replace(/\/$/, ''), key: e.ASAAS_API_KEY, webhookToken: e.ASAAS_WEBHOOK_TOKEN || '' },
 
   push: { publica: e.VAPID_PUBLIC_KEY, privada: e.VAPID_PRIVATE_KEY, assunto: e.VAPID_SUBJECT || (e.CONTATO_EMAIL ? 'mailto:' + e.CONTATO_EMAIL : appUrl) },
 
   // App Android (Play Store). SHA-256 do certificado: o de upload e o da "Assinatura de apps do Google Play".
-  android: { pacote: e.ANDROID_PACOTE || 'br.com.licitador.app', sha256: lista(e.ANDROID_SHA256).map(s => s.toUpperCase()) },
+  android: { pacote: e.ANDROID_PACOTE || 'br.com.licitador.app', sha256: lista(e.ANDROID_SHA256).map(s => s.toUpperCase()), loja: e.PLAY_URL || '' },
 
   ia: { base: (e.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, ''), key: e.ANTHROPIC_API_KEY, model: e.ANTHROPIC_MODEL || 'claude-sonnet-5-5' },
 };

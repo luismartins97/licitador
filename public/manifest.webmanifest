@@ -5,12 +5,12 @@
   "description": "Licitações do PNCP no seu celular, com certidões em dia e a proposta pronta.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "start_url": "/?origem=pwa",
+  "start_url": "/app?origem=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#0b0f0d",
+  "background_color": "#04140d",
+  "theme_color": "#0d4733",
   "categories": ["business", "productivity"],
   "icons": [
     { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
@@ -20,8 +20,8 @@
     { "src": "/icones/monocromatico-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
   ],
   "shortcuts": [
-    { "name": "Oportunidades", "short_name": "Oportunidades", "url": "/#oportunidades", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
-    { "name": "Certidões", "short_name": "Certidões", "url": "/#certidoes", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Oportunidades", "short_name": "Oportunidades", "url": "/app#oportunidades", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Certidões", "short_name": "Certidões", "url": "/app#certidoes", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] },
     { "name": "Licitações de hoje", "short_name": "Hoje", "url": "/hoje", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] }
   ]
 }

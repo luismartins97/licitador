@@ -30,6 +30,7 @@ const { enviarAlertas } = await import('../src/notify/alertas.js');
 const { rotinaDiaria } = await import('../src/certidoes/index.js');
 const { publicarDoDia } = await import('../src/notify/instagram.js');
 const { q } = await import('../src/db.js');
+const { criarRecuperacao } = await import('../src/auth.js');
 const servidor = await new Promise(ok => { const s = criarApp().listen(APP, () => ok(s)); });
 
 function cliente() {
@@ -154,6 +155,30 @@ try {
   r = await anon('GET', '/sitemap.xml'); assert.ok(r.corpo.toString().includes('/o/'));
   r = await anon('GET', '/manifest.webmanifest'); assert.equal(r.corpo.short_name, 'Licitador'); assert.match(r.ct, /manifest/);
   r = await anon('GET', '/sw.js'); assert.equal(r.status, 200);
+  // Página inicial pública, app em /app e listas com endereço limpo (o que o Google lê)
+  const vai = (u, op = {}) => fetch(`http://localhost:${APP}${u}`, { redirect: 'manual', ...op });
+  r = await anon('GET', '/'); pag = r.corpo.toString(); assert.ok(pag.includes('Licitações abertas para o que a sua empresa vende') && !pag.includes('id="lgForm"'), 'visitante vê a página pública');
+  const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(pag)[1]); assert.deepEqual(ld['@graph'].map(x => x['@type']), ['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
+  for (const u of ['/app', '/?cadastro=1', '/?origem=android']) { r = await anon('GET', u); pag = r.corpo.toString(); assert.ok(pag.includes('id="lgForm"') && pag.includes('content="noindex"'), u); }
+  r = await A('GET', '/'); assert.ok(r.corpo.toString().includes('id="lgForm"'), 'quem já entrou cai no app');
+  let v = await vai('/hoje?seg=material-escolar&uf=SP'); assert.equal(v.status, 301); assert.equal(v.headers.get('location'), '/licitacoes/material-escolar/sao-paulo');
+  v = await vai('/licitacoes?seg=alimentos&uf='); assert.equal(v.headers.get('location'), '/licitacoes/alimentos');
+  v = await vai('/licitacoes/SP'); assert.equal(v.headers.get('location'), '/licitacoes/sao-paulo');
+  for (const u of ['/licitacoes/nada', '/licitacoes/alimentos/nada', '/licitacoes/toString', '/licitacoes?pagina=999']) assert.equal((await vai(u)).status, 404, u);
+  r = await anon('GET', '/licitacoes/material-escolar/sao-paulo'); pag = r.corpo.toString();
+  assert.match(pag, /<h1>Licitações de material escolar abertas em São Paulo<\/h1>/); assert.ok(pag.includes('BreadcrumbList') && pag.includes('ItemList') && /rel="canonical" href="[^"]+\/licitacoes\/material-escolar\/sao-paulo"/.test(pag));
+  const abertas = q('SELECT COUNT(*) n FROM oportunidades WHERE encerramento > ?').get(new Date().toISOString()).n;
+  r = await anon('GET', '/licitacoes'); assert.ok(r.corpo.toString().includes(`São ${abertas} licitações abertas`));
+  const { avalia, preparaInteresses } = await import('../src/match.js'); const { indice, filtra } = await import('../src/vitrine.js');
+  const P1 = preparaInteresses({ segmentos: ['alimentos'] }), todas = q('SELECT * FROM oportunidades WHERE encerramento > ?').all(new Date().toISOString());
+  assert.deepEqual(filtra(await indice(), 'alimentos', '').map(l => l.id).sort(), todas.filter(o => avalia(o, P1)).map(o => o.id).sort(), 'a lista pública usa a mesma regra dos alertas');
+  r = await anon('GET', '/sitemap.xml'); pag = r.corpo.toString(); assert.ok(pag.includes('/licitacoes/material-escolar</loc><lastmod>') && !pag.includes('/hoje?'));
+  r = await anon('GET', '/robots.txt'); assert.match(r.corpo.toString(), /Allow: \/\n/);
+  r = await A('GET', '/api/oportunidades?filtro=todas'); const rs = r.corpo.resumo; assert.equal(rs.total, r.corpo.total); assert.equal(rs.novas, rs.total);
+  r = await A('GET', '/api/oportunidades?filtro=todas&quando=urgentes'); assert.equal(r.corpo.total, rs.urgentes); assert.deepEqual(r.corpo.resumo, rs);
+  assert.ok(r.corpo.itens.every(i => Date.parse(i.encerramento) <= Date.now() + 3 * 86400e3));
+  passo('página inicial, app em /app, listas por segmento e estado, redirecionamentos, dados estruturados, sitemap e resumo do radar');
+
   const waComLink = registro.whatsapp.find(w => /\/o\/|#oportunidades/.test(w.template.components[0].parameters[3].text)); assert.ok(waComLink);
   passo('página pública da oportunidade (prévia para WhatsApp, convite com segmento), /hoje, páginas legais, assetlinks, PWA');
 
@@ -217,6 +242,27 @@ try {
   r = await C('POST', '/api/certidoes/fgts/emitir'); assert.equal(r.status, 402);
   r = await C('GET', '/api/plano'); assert.equal(r.corpo.acesso.status, 'cortesia'); assert.equal(r.corpo.acesso.plano, 'essencial');
   passo('limites: 3 leituras por IA no teste, 3 segmentos e sem certidão automática no Essencial, cortesia pelo painel');
+
+  // Esqueci minha senha
+  const novo = cliente();
+  r = await novo('POST', '/api/auth/esqueci', { email: 'ninguem@exemplo.com.br' }); assert.equal(r.status, 200, 'não revela quem tem conta');
+  assert.equal(q('SELECT COUNT(*) n FROM recuperacoes').get().n, 0);
+  r = await novo('POST', '/api/auth/esqueci', { email: 'Carla@merenda.com.br' }); assert.equal(r.status, 200);
+  const carla = q("SELECT id FROM usuarios WHERE email='carla@merenda.com.br'").get().id;
+  assert.equal(q('SELECT COUNT(*) n FROM recuperacoes WHERE usuario_id=?').get(carla).n, 1);
+  const codigo = criarRecuperacao(carla), vencido = criarRecuperacao(carla);
+  assert.equal(criarRecuperacao(carla), null, 'no máximo 3 pedidos em aberto');
+  assert.ok(!JSON.stringify(q('SELECT * FROM recuperacoes').all()).includes(codigo), 'o banco não guarda o código');
+  q('UPDATE recuperacoes SET expira=? WHERE token_hash=?').run('2020-01-01T00:00:00.000Z', crypto.createHash('sha256').update(vencido).digest('hex'));
+  r = await novo('POST', '/api/auth/nova-senha', { token: vencido, senha: 'senha-nova-33' }); assert.equal(r.status, 400);
+  r = await novo('POST', '/api/auth/nova-senha', { token: codigo, senha: 'curta' }); assert.equal(r.status, 400);
+  r = await novo('POST', '/api/auth/nova-senha', { token: codigo, senha: 'senha-nova-33' }); assert.equal(r.status, 200);
+  r = await novo('GET', '/api/eu'); assert.equal(r.corpo.usuario.email, 'carla@merenda.com.br');
+  r = await C('GET', '/api/eu'); assert.equal(r.status, 401, 'as sessões antigas caem');
+  r = await novo('POST', '/api/auth/nova-senha', { token: codigo, senha: 'senha-nova-44' }); assert.equal(r.status, 400, 'o link só vale uma vez');
+  r = await C('POST', '/api/auth/entrar', { email: 'carla@merenda.com.br', senha: 'senha-forte-3' }); assert.equal(r.status, 401);
+  r = await C('POST', '/api/auth/entrar', { email: 'carla@merenda.com.br', senha: 'senha-nova-33' }); assert.equal(r.status, 200);
+  passo('esqueci minha senha: link de uso único, com prazo, sem revelar quem tem conta');
 
   // Avisos do fim do teste por e-mail (fora do app)
   const D = cliente();

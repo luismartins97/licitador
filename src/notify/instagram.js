@@ -8,6 +8,7 @@ import { q, pastaMedia } from '../db.js';
 import { SEGMENTOS } from '../segmentos.js';
 import { preparaInteresses, avalia } from '../match.js';
 import { brl, dataBR, corta, sleep, agoraSP, esc, log } from '../util.js';
+import { marcaEm } from '../marca.js';
 
 /** Oportunidades coletadas nas últimas 24 h que ainda aceitam propostas, filtradas pelos segmentos escolhidos. */
 export function selecionarDoDia(max = cfg.instagram.max) {
@@ -33,7 +34,7 @@ function quebra(texto, max) {
 export async function gerarCard(ops, dia = agoraSP().data) {
   const W = 1080, H = 1350, M = 64;
   const [y, m, d] = dia.split('-');
-  let y0 = 290;
+  let y0 = 330;
   const limite = H - 110 - 24;
   const blocos = [];
   for (const o of ops) {
@@ -41,24 +42,26 @@ export async function gerarCard(ops, dia = agoraSP().data) {
     const h = 64 + l.length * 40 + 54;
     if (y0 + h > limite) break;
     blocos.push(`<g transform="translate(${M},${y0})">
-      <rect width="${W - 2 * M}" height="${h}" fill="#ffffff" stroke="#0b0f0d" stroke-width="3"/>
-      <rect width="14" height="${h}" fill="#00a86b"/>
+      <rect width="${W - 2 * M}" height="${h}" rx="26" fill="#ffffff"/>
       <text x="36" y="46" font-size="25" fill="#4a5550" font-weight="700">${esc(o.modalidade)} · ${esc(corta(o.municipio, 26))}/${esc(o.uf)}</text>
       ${l.map((t, k) => `<text x="36" y="${88 + k * 40}" font-size="31" font-weight="800" fill="#0b0f0d">${esc(t)}</text>`).join('')}
-      <text x="36" y="${88 + (l.length - 1) * 40 + 50}" font-size="26" fill="#0b0f0d">${esc(brl(o.valor))}  ·  propostas até ${esc(dataBR(o.encerramento))}</text>
+      <text x="36" y="${88 + (l.length - 1) * 40 + 50}" font-size="26" fill="#0b0f0d"><tspan font-weight="800" fill="#00704c">${esc(brl(o.valor))}</tspan>  ·  propostas até ${esc(dataBR(o.encerramento))}</text>
     </g>`);
     y0 += h + 18;
   }
   const usados = blocos.length;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif">
-    <rect width="${W}" height="${H}" fill="#f2f7f4"/>
-    <rect width="${W}" height="250" fill="#00a86b"/>
-    <text x="${M}" y="92" font-size="34" fill="#ffffff" font-weight="700">Licitador · ${d}/${m}/${y}</text>
-    <text x="${M}" y="172" font-size="64" fill="#ffffff" font-weight="800">Oportunidades do dia</text>
-    <text x="${M}" y="222" font-size="28" fill="#e9fff5">Licitações abertas no PNCP</text>
+    <defs><linearGradient id="noite" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d4733"/><stop offset="0.72" stop-color="#04140d"/></linearGradient></defs>
+    <rect width="${W}" height="${H}" fill="url(#noite)"/>
+    <g fill="none" stroke="#5dffb4" stroke-opacity="0.16" stroke-width="2">${[110, 210, 310, 410].map(r => `<circle cx="${W - 60}" cy="90" r="${r}"/>`).join('')}</g>
+    ${marcaEm(M, 50, 72)}
+    <text x="${M + 90}" y="99" font-size="36" fill="#ffffff" font-weight="700">Licitador</text>
+    <text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}/${m}/${y}</text>
+    <text x="${M}" y="222" font-size="66" fill="#ffffff" font-weight="800">Oportunidades do dia</text>
+    <text x="${M}" y="276" font-size="29" fill="#bfe6d5">Licitações abertas no PNCP</text>
     ${blocos.join('')}
-    <rect y="${H - 110}" width="${W}" height="110" fill="#0b0f0d"/>
-    <text x="${M}" y="${H - 46}" font-size="30" fill="#ffffff" font-weight="700">Todas as licitações de hoje: ${esc(new URL(cfg.appUrl).host)}/hoje</text>
+    <rect y="${H - 110}" width="${W}" height="110" fill="#5dffb4"/>
+    <text x="${M}" y="${H - 44}" font-size="30" fill="#04140d" font-weight="700">Todas as licitações de hoje: ${esc(new URL(cfg.appUrl).host)}/hoje</text>
   </svg>`;
   const img = await sharp(Buffer.from(svg)).jpeg({ quality: 88 }).toBuffer();
   return Object.assign(img, { usados });

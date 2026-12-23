@@ -149,13 +149,13 @@ export function faturaAberta(empresaId) {
 /* ---------- Avisos do fim do teste grátis (por e-mail, fora do app) ---------- */
 function emailPlano(nome, titulo, texto) {
   const P = planos();
-  const link = `${cfg.checkoutUrl}/#plano`;
+  const link = `${cfg.checkoutUrl}/app#plano`;
   const linhas = Object.values(P).map(p => `<tr><td style="padding:8px 16px;font-size:15px"><b>${esc(p.nome)}</b> · ${brl(p.mensal)}/mês <span style="color:#4a5550">(ou ${brl(p.anual)}/ano)</span><br><span style="font-size:13px;color:#4a5550">${esc(p.resumo)}</span></td></tr>`).join('');
   return {
     html: `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
-      <tr><td style="background:#00a86b;color:#fff;padding:18px 16px"><div style="font-size:13px">Licitador</div><div style="font-size:22px;font-weight:800">${esc(titulo)}</div></td></tr>
+      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">Licitador</b><div style="font-size:22px;font-weight:800;margin-top:10px">${esc(titulo)}</div></td></tr>
       <tr><td style="padding:16px;font-size:15px">Olá, ${esc(nome)}. ${esc(texto)}</td></tr>${linhas}
-      <tr><td style="padding:16px"><a href="${link}" style="background:#0b0f0d;color:#fff;padding:12px 18px;text-decoration:none;font-weight:700;display:inline-block">Escolher meu plano</a></td></tr>
+      <tr><td style="padding:16px"><a href="${link}" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Escolher meu plano</a></td></tr>
       <tr><td style="padding:0 16px 16px;font-size:13px;color:#4a5550">Pagamento por Pix, boleto ou cartão. Cancele quando quiser.</td></tr></table></body></html>`,
     texto: `${titulo}. ${texto} Escolha seu plano: ${link}`,
   };

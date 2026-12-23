@@ -1,5 +1,7 @@
 # Licitador
 
+Vai publicar? Comece por [LANCAMENTO.md](LANCAMENTO.md).
+
 Radar de licitações do PNCP, alertas para o licitante, certidões em dia e montagem de proposta no papel da empresa.
 
 ## O que o sistema faz
@@ -28,7 +30,7 @@ O sistema roda num único contêiner Docker e guarda tudo (banco SQLite, PDFs, a
 2. No serviço de nuvem, crie um projeto a partir do repositório. Ele detecta o `Dockerfile` sozinho.
 3. Adicione um **volume/disco persistente** montado em `/data`.
 4. Cadastre as variáveis de ambiente (copie de `.env.example`). As mínimas são `APP_URL` e `ADMIN_EMAILS`; o resto liga cada recurso.
-5. Ligue um domínio próprio (ex.: `app.licitador.com.br`) e confirme que abre com `https://`. Ligue também o subdomínio dos pagamentos (`assinar.licitador.com.br`, em `CHECKOUT_URL`) ao mesmo serviço.
+5. Ligue um domínio próprio (ex.: `www.licitador.com.br`) e confirme que abre com `https://`. Ligue também o subdomínio dos pagamentos (`assinar.licitador.com.br`, em `CHECKOUT_URL`) ao mesmo serviço.
 6. Acesse o endereço, clique em **Criar conta** com o e-mail de administrador e abra a aba **Painel**.
 
 ### Opção B: servidor próprio (VPS) com HTTPS automático

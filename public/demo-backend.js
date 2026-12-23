@@ -171,21 +171,21 @@
     const P = prepara(E.interesses);
     const base = OPS.filter(o => !E.desc[o.id]);
     const sel = (P.inc.length ? base.filter(o => avalia(o, P)) : base).sort((a, b) => b.valor - a.valor).slice(0, 4);
-    const W = 1080, H = 1350, M = 64; let y = 290; const blocos = [];
+    const W = 1080, H = 1350, M = 64; let y = 330; const blocos = [];
     for (const o of sel) {
       const todas = quebra(o.objeto, 46), l = todas.slice(0, 2); if (todas.length > 2) l[1] = l[1].replace(/[\s,.;:]*$/, '') + '…';
       const h = 64 + l.length * 40 + 54; if (y + h > H - 134) break;
-      blocos.push(`<g transform="translate(${M},${y})"><rect width="${W - 2 * M}" height="${h}" fill="#fff" stroke="#0b0f0d" stroke-width="3"/><rect width="14" height="${h}" fill="#00a86b"/>
+      blocos.push(`<g transform="translate(${M},${y})"><rect width="${W - 2 * M}" height="${h}" rx="26" fill="#fff"/>
         <text x="36" y="46" font-size="25" fill="#4a5550" font-weight="700">${escX(o.modalidade)} · ${escX(o.municipio)}/${o.uf}</text>
         ${l.map((t, k) => `<text x="36" y="${88 + k * 40}" font-size="31" font-weight="800" fill="#0b0f0d">${escX(t)}</text>`).join('')}
         <text x="36" y="${88 + (l.length - 1) * 40 + 50}" font-size="26" fill="#0b0f0d">${escX(BRL.format(o.valor))}  ·  propostas até ${new Date(o.encerramento).toLocaleDateString('pt-BR')}</text></g>`);
       y += h + 18;
     }
     const d = new Date().toLocaleDateString('pt-BR');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#f2f7f4"/><rect width="${W}" height="250" fill="#00a86b"/>
-      <text x="${M}" y="92" font-size="34" fill="#fff" font-weight="700">Licitador · ${d}</text><text x="${M}" y="172" font-size="64" fill="#fff" font-weight="800">Oportunidades do dia</text>
-      <text x="${M}" y="222" font-size="28" fill="#e9fff5">Licitações abertas no PNCP</text>${blocos.join('')}
-      <rect y="${H - 110}" width="${W}" height="110" fill="#0b0f0d"/><text x="${M}" y="${H - 46}" font-size="30" fill="#fff" font-weight="700">Receba alertas do seu segmento no Licitador</text></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif"><rect width="${W}" height="${H}" fill="#07231a"/>
+      <text x="${M}" y="99" font-size="36" fill="#fff" font-weight="700">Licitador</text><text x="${W - M}" y="99" font-size="30" fill="#bfe6d5" text-anchor="end">${d}</text><text x="${M}" y="222" font-size="66" fill="#fff" font-weight="800">Oportunidades do dia</text>
+      <text x="${M}" y="276" font-size="29" fill="#bfe6d5">Licitações abertas no PNCP</text>${blocos.join('')}
+      <rect y="${H - 110}" width="${W}" height="110" fill="#5dffb4"/><text x="${M}" y="${H - 44}" font-size="30" fill="#04140d" font-weight="700">Receba alertas do seu segmento no Licitador</text></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
@@ -228,16 +228,20 @@
       if (qs.get('uf')) l = l.filter(o => o.uf === qs.get('uf'));
       if (qs.get('modalidade')) l = l.filter(o => o.modalidade_id === Number(qs.get('modalidade')));
       if (busca.length) l = l.filter(o => { const t = norm(o.objeto + ' ' + o.orgao + ' ' + o.municipio + ' ' + o.itens.map(i => i.descricao).join(' ')); return busca.every(b => t.includes(' ' + b)); });
+      const novas = o => o.recente, urgentes = o => Date.parse(o.encerramento) <= Date.now() + 3 * 86400e3, quando = qs.get('quando');
+      const resumo = { total: l.length, novas: l.filter(novas).length, urgentes: l.filter(urgentes).length };
+      if (quando === 'novas') l = l.filter(novas);
+      if (quando === 'urgentes') l = l.filter(urgentes);
       const ord = qs.get('ordem');
       l.sort(ord === 'valor' ? (a, b) => b.valor - a.valor : ord === 'relevancia' ? (a, b) => (b.m?.score || 0) - (a.m?.score || 0) || a.encerramento.localeCompare(b.encerramento) : ord === 'recentes' ? (a, b) => b.publicacao.localeCompare(a.publicacao) : (a, b) => a.encerramento.localeCompare(b.encerramento));
       const pagina = Number(qs.get('pagina')) || 1, por = 30;
-      return { total: l.length, pagina, porPagina: por, ultimaColeta: null, demo: true, itens: l.slice((pagina - 1) * por, pagina * por).map(o => ({ ...o, termos: o.m?.termos || [], favorito: !!E.fav[o.id], linkPncp: 'https://pncp.gov.br/app/editais', m: undefined })) };
+      return { total: l.length, pagina, porPagina: por, ultimaColeta: null, demo: true, resumo, itens: l.slice((pagina - 1) * por, pagina * por).map(o => ({ ...o, termos: o.m?.termos || [], favorito: !!E.fav[o.id], linkPncp: 'https://pncp.gov.br/app/editais', coletado_em: o.recente ? new Date().toISOString().replace('T', ' ').slice(0, 19) : null, m: undefined })) };
     }
     const mo = /^\/api\/oportunidades\/([^/]+)(?:\/(favorito|descartar|ler))?$/.exec(p);
     if (mo) {
       const id = decodeURIComponent(mo[1]); const o = OPS.find(x => x.id === id); if (!o) erro('Oportunidade não encontrada');
       if (mo[2] === 'favorito') { if (corpo?.valor === false) delete E.fav[id]; else E.fav[id] = 1; salvar(); return { ok: true }; }
-      if (mo[2] === 'descartar') { E.desc[id] = 1; salvar(); return { ok: true }; }
+      if (mo[2] === 'descartar') { if (corpo?.valor === false) delete E.desc[id]; else E.desc[id] = 1; salvar(); return { ok: true }; }
       if (mo[2] === 'ler') erro('No protótipo, envie o PDF do edital na aba Ler edital.');
       const m = avalia(o, prepara(E.interesses));
       return { ...o, termos: m?.termos || [], favorito: !!E.fav[id], info: 'Exemplo do protótipo. No ar, aqui aparecem os itens e o edital com anexos publicados no PNCP.', arquivos: [], amparo: 'Lei 14.133/2021' };

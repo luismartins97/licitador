@@ -33,7 +33,7 @@ export async function enviarPush(empresaId, { titulo, corpo, url, tag }) {
   chavesPush();
   const subs = q('SELECT * FROM push_inscricoes WHERE empresa_id=?').all(empresaId);
   if (!subs.length) throw new Error('Nenhum aparelho com notificação ativada');
-  const payload = JSON.stringify({ titulo, corpo, url: url || '/#oportunidades', tag: tag || 'licitador' });
+  const payload = JSON.stringify({ titulo, corpo, url: url || '/app#oportunidades', tag: tag || 'licitador' });
   let ok = 0; const erros = [];
   for (const s of subs) {
     try {

@@ -16,6 +16,36 @@
   const NA_LOJA = (() => { try { return localStorage.getItem('lt_loja') === 'play'; } catch { return false; } })();
   const DEMO = !!window.LFDEMO;
 
+  /* ---------------- Aparência e navegação ---------------- */
+  $('#btnTema').onclick = () => {
+    const raiz = document.documentElement;
+    const escuro = raiz.dataset.theme ? raiz.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+    raiz.dataset.theme = escuro ? 'light' : 'dark';
+    try { localStorage.setItem('lt_tema', raiz.dataset.theme); } catch { }
+  };
+  const folha = $('#folha');
+  function abreFolha(sim) {
+    if (sim) {
+      const naBarra = new Set($$('.barra a').map(a => a.getAttribute('href')));
+      $('#folhaLista').innerHTML = $$('.tabs a:not(.hide)').filter(a => !naBarra.has(a.getAttribute('href'))).map(a => a.outerHTML.replace(/ id="[^"]*"/, '')).join('') + '<button type="button">Fechar</button>';
+    }
+    folha.classList.toggle('on', sim); $('#btnMais').setAttribute('aria-expanded', sim);
+    if (sim) folha.querySelector('a').focus(); else $('#btnMais').focus();
+  }
+  $('#btnMais').onclick = () => abreFolha(true);
+  folha.onclick = e => { if (e.target === folha || e.target.closest('a,button')) abreFolha(false); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && folha.classList.contains('on')) abreFolha(false); });
+  $('#lgVer').onclick = e => {
+    const mostra = $('#lgSenha').type === 'password';
+    $('#lgSenha').type = mostra ? 'text' : 'password'; e.target.textContent = mostra ? 'Ocultar' : 'Mostrar'; e.target.setAttribute('aria-pressed', mostra);
+  };
+  function toastAcao(texto, rotulo, fn) {
+    toast(texto);
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: rotulo });
+    b.onclick = () => { $('#toast').classList.add('hide'); fn(); };
+    $('#toast').append(b);
+  }
+
   async function api(metodo, rota, corpo, tipo) {
     if (window.LFDEMO) return window.LFDEMO.api(metodo, rota, corpo, tipo);
     const r = await fetch(rota, {
@@ -50,18 +80,47 @@
       $('#lgSeg').classList.remove('hide');
     }).catch(() => { });
   }
-  $$('[data-lg]').forEach(b => b.onclick = () => {
-    modoLg = b.dataset.lg;
-    $$('[data-lg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  let tokenSenha = '';
+  // Modos: entrar, cadastro, esqueci (pede o link por e-mail) e nova (chegou pelo link do e-mail).
+  function modo(m) {
+    modoLg = m;
+    $$('[data-lg]').forEach(x => x.setAttribute('aria-pressed', x.dataset.lg === m));
     $$('.lgCad').forEach(x => x.classList.toggle('hide', modoLg !== 'cadastro'));
-    $('#lgBtn').textContent = modoLg === 'cadastro' ? 'Criar conta' : 'Entrar';
-    $('#lgSenha').autocomplete = modoLg === 'cadastro' ? 'new-password' : 'current-password';
+    $('#lgH2').textContent = { esqueci: 'Recuperar o acesso', nova: 'Crie sua nova senha' }[m] || 'Bem-vindo ao Licitador';
+    $('#lgBtn').textContent = { cadastro: 'Criar conta', esqueci: 'Receber link por e-mail', nova: 'Salvar e entrar' }[m] || 'Entrar';
+    $('#lgTSenha').textContent = m === 'nova' ? 'Nova senha (8 caracteres ou mais)' : 'Senha';
+    $('#lgSenha').autocomplete = m === 'entrar' ? 'current-password' : 'new-password';
+    $('#lgModos').classList.toggle('hide', m === 'nova');
+    $('#lgLEmail').classList.toggle('hide', m === 'nova'); $('#lgEmail').required = m !== 'nova';
+    $('#lgLSenha').classList.toggle('hide', m === 'esqueci'); $('#lgSenha').required = m !== 'esqueci';
+    $('#lgEsqueci').classList.toggle('hide', m !== 'entrar');
     $('#lgErro').textContent = '';
-  });
+  }
+  $$('[data-lg]').forEach(b => b.onclick = () => modo(b.dataset.lg));
+  $('#lgEsqueci').onclick = () => { modo('esqueci'); $('#lgEmail').focus(); };
+  /** Link do e-mail: #redefinir=CODIGO. O código sai do endereço assim que é lido. */
+  function abreRedefinir() {
+    const m = /^#redefinir=([\w-]{20,})$/.exec(location.hash);
+    if (!m) return false;
+    tokenSenha = m[1]; history.replaceState(null, '', location.pathname);
+    modo('nova'); $('#login').classList.remove('hide'); $('#lgSenha').value = ''; $('#lgSenha').focus();
+    return true;
+  }
+  addEventListener('hashchange', abreRedefinir);
   $('#lgForm').onsubmit = async ev => {
     ev.preventDefault();
     const btn = $('#lgBtn'); btn.disabled = true; $('#lgErro').textContent = '';
     try {
+      if (modoLg === 'esqueci') {
+        await api('POST', '/api/auth/esqueci', { email: $('#lgEmail').value });
+        modo('entrar'); toast('Se houver conta com esse e-mail, o link chega em alguns minutos. Veja também o spam.');
+        return;
+      }
+      if (modoLg === 'nova') {
+        await api('POST', '/api/auth/nova-senha', { token: tokenSenha, senha: $('#lgSenha').value });
+        tokenSenha = ''; modo('entrar'); toast('Senha trocada.');
+        return await iniciar();
+      }
       const corpo = { email: $('#lgEmail').value, senha: $('#lgSenha').value };
       if (modoLg === 'cadastro') Object.assign(corpo, {
         nome: $('#lgNome').value, razao: $('#lgRazao').value, origem: CONVITE.origem || (NA_LOJA ? 'android' : ''),
@@ -72,7 +131,7 @@
     } catch (e) { $('#lgErro').textContent = e.message; }
     finally { btn.disabled = false; }
   };
-  async function sair() { await api('POST', '/api/auth/sair').catch(() => {}); location.hash = ''; location.reload(); }
+  async function sair() { await api('POST', '/api/auth/sair').catch(() => {}); location.replace('/app'); }
 
   async function iniciar(novo) {
     try { EU = await api('GET', '/api/eu'); } catch { mostrarLogin(); $('#saveStatus').textContent = ''; return; }
@@ -117,12 +176,13 @@
   window.addEventListener('lf:view', e => mostrar(e.detail));
 
   /* ---------------- Oportunidades ---------------- */
-  let F = { filtro: 'meus', q: '', uf: '', modalidade: '', ordem: 'encerramento', pagina: 1 };
+  let F = { filtro: 'meus', q: '', uf: '', modalidade: '', ordem: 'encerramento', quando: '', pagina: 1 };
   function preencheFiltros() {
     $('#opUf').innerHTML = '<option value="">Todas</option>' + UFS.map(u => `<option>${u}</option>`).join('');
     $('#opMod').innerHTML = '<option value="">Todas</option>' + EU.radarModalidades.map(m => `<option value="${m}">${esc(EU.modalidades[m])}</option>`).join('');
   }
-  $$('[data-f]').forEach(b => b.onclick = () => { F.filtro = b.dataset.f; $$('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (F.filtro === 'meus' && F.ordem === 'encerramento') { } carregaOps(true); });
+  $$('[data-f]').forEach(b => b.onclick = () => { F.filtro = b.dataset.f; $$('[data-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); F.quando = ''; carregaOps(true); });
+  $('#opResumo').onclick = e => { const b = e.target.closest('button'); if (!b) return; F.quando = F.quando === b.dataset.quando ? '' : b.dataset.quando; carregaOps(true); };
   let tBusca;
   $('#opBusca').oninput = e => { clearTimeout(tBusca); tBusca = setTimeout(() => { F.q = e.target.value; carregaOps(true); }, 350); };
   $('#opUf').onchange = e => { F.uf = e.target.value; carregaOps(true); };
@@ -131,34 +191,52 @@
   $('#opMais').onclick = () => { F.pagina++; carregaOps(false); };
 
   const diasPara = iso => iso ? Math.ceil((Date.parse(iso) - Date.now()) / 86400e3) : null;
-  function cardOp(o) {
-    const dias = diasPara(o.encerramento);
-    const prazo = o.encerramento ? `Propostas até <b>${dh(o.encerramento)}</b> <span class="${dias <= 3 ? 'urg' : ''}">(${dias <= 0 ? 'hoje' : dias === 1 ? 'amanhã' : 'em ' + dias + ' dias'})</span>` : 'Prazo não informado';
-    return `<article class="op" data-id="${esc(o.id)}" data-link="${esc(o.link || '')}" data-txt="${esc(`${String(o.objeto).slice(0, 120)} · ${o.municipio}/${o.uf} · ${brl(o.valor)}`)}">
-      <div class="meta"><span>${esc(o.modalidade)}</span><span>${esc(o.municipio)}/${esc(o.uf)}</span>${o.srp ? '<span>Registro de preços</span>' : ''}</div>
+  const IC = {
+    estrela: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.800z"/></svg>',
+    fora: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
+    envia: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 13v7h14v-7"/></svg>',
+    some: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6M4 20L20 4"/></svg>',
+  };
+  const novo = o => { const t = o.coletado_em ? Date.parse(o.coletado_em.replace(' ', 'T') + 'Z') : NaN; return Date.now() - t < 86400e3; };
+  function cardOp(o, i) {
+    const dias = diasPara(o.encerramento), urgente = dias != null && dias <= 3;
+    const prazo = o.encerramento ? `Propostas até <b>${dh(o.encerramento)}</b> <span class="${urgente ? 'urg' : ''}">(${dias <= 0 ? 'hoje' : dias === 1 ? 'em 1 dia' : 'em ' + dias + ' dias'})</span>` : 'Prazo não informado';
+    const ini = Date.parse(o.publicacao || o.abertura), fim = Date.parse(o.encerramento);
+    const gasto = fim > ini ? Math.min(100, Math.max(4, Math.round((Date.now() - ini) / (fim - ini) * 100))) : null;
+    return `<article class="op" style="--i:${Math.min(i, 9)}" data-id="${esc(o.id)}" data-link="${esc(o.link || '')}" data-txt="${esc(`${String(o.objeto).slice(0, 120)} · ${o.municipio}/${o.uf} · ${brl(o.valor)}`)}">
+      <div class="linha"><div class="meta">${novo(o) ? '<span class="selo">Nova</span>' : ''}<span>${esc(o.modalidade)}</span><span>${esc(o.municipio)}/${esc(o.uf)}</span>${o.srp ? '<span>Registro de preços</span>' : ''}</div>
+        <button class="star" data-acao="fav" aria-pressed="${!!o.favorito}" aria-label="${o.favorito ? 'Tirar das favoritas' : 'Favoritar'}">${IC.estrela}</button></div>
       <h3>${esc(o.objeto)}</h3>
       <div class="meta">${esc(o.orgao)}</div>
-      <div class="val">${brl(o.valor)}</div>
-      <div class="prazo">${prazo}</div>
-      ${o.termos?.length ? `<div class="tags">${o.termos.map(t => `<span class="tag em">${esc(t)}</span>`).join('')}</div>` : ''}
-      <div class="acts">
-        <button data-acao="det">Detalhes e edital</button>
-        <a class="btn" href="${esc(o.linkPncp)}" target="_blank" rel="noopener">Abrir no PNCP</a>
-        <button class="star" data-acao="fav" aria-pressed="${!!o.favorito}" aria-label="Favoritar">${o.favorito ? '★ Favorita' : '☆ Favoritar'}</button>
-        ${o.link ? '<button data-acao="share">Compartilhar</button>' : ''}
-        ${F.filtro === 'meus' ? '<button data-acao="desc">Não tenho interesse</button>' : ''}
+      <div class="rodape">
+        ${o.termos?.length ? `<div class="tags">${o.termos.map(t => `<span class="tag em">${esc(t)}</span>`).join('')}</div>` : ''}
+        <div class="val">${brl(o.valor)}</div>
+        <div class="prazo">${prazo}</div>
+        ${gasto == null ? '' : `<div class="tempo ${urgente ? 'urgente' : ''}" role="img" aria-label="${gasto}% do prazo já passou"><i style="width:${gasto}%"></i></div>`}
+        <div class="acts">
+          <button class="pri larga" data-acao="det" aria-expanded="false">Ver itens e edital</button>
+          <a class="btn icone" href="${esc(o.linkPncp)}" target="_blank" rel="noopener" aria-label="Abrir no PNCP" title="Abrir no PNCP">${IC.fora}</a>
+          ${o.link ? `<button class="icone" data-acao="share" aria-label="Compartilhar" title="Compartilhar">${IC.envia}</button>` : ''}
+          ${F.filtro === 'meus' ? `<button class="icone" data-acao="desc" aria-label="Não tenho interesse" title="Não tenho interesse">${IC.some}</button>` : ''}
+        </div>
+        <div class="det hide"></div>
       </div>
-      <div class="det hide"></div>
     </article>`;
+  }
+  function resumoOps(s) {
+    const nome = { meus: 'para você', todas: 'abertas', favoritos: 'favoritas' }[F.filtro];
+    $('#opResumo').innerHTML = [['', s.total, nome, ''], ['novas', s.novas, 'novas em 24 h', ''], ['urgentes', s.urgentes, 'fecham em 3 dias', s.urgentes ? 'quente' : '']]
+      .map(([k, n, t, c]) => `<button type="button" class="${c}" data-quando="${k}" aria-pressed="${F.quando === k}"><b>${Number(n || 0).toLocaleString('pt-BR')}</b>${t}</button>`).join('');
   }
   async function carregaOps(reset) {
     if (reset) F.pagina = 1;
     const lista = $('#opLista');
-    if (reset) lista.innerHTML = '<div class="vazio"><span class="spin"></span> Buscando…</div>';
+    if (reset) lista.innerHTML = '<div class="osso"></div>'.repeat(3);
     try {
-      const p = new URLSearchParams({ filtro: F.filtro, q: F.q, uf: F.uf, modalidade: F.modalidade, ordem: F.ordem, pagina: F.pagina });
+      const p = new URLSearchParams({ filtro: F.filtro, q: F.q, uf: F.uf, modalidade: F.modalidade, ordem: F.ordem, quando: F.quando, pagina: F.pagina });
       const r = await api('GET', '/api/oportunidades?' + p);
       $('#opSub').textContent = `${r.total} oportunidade${r.total === 1 ? '' : 's'}${r.demo ? ' de exemplo' : ''}${F.filtro === 'meus' ? ' que combinam com você' : F.filtro === 'favoritos' ? ' favoritas' : ' abertas'}` + (r.demo ? '' : ` · radar atualizado ${r.ultimaColeta ? 'em ' + dh(r.ultimaColeta) : ': primeira coleta em andamento'}`);
+      if (r.resumo) resumoOps(r.resumo);
       const html = r.itens.map(cardOp).join('');
       if (reset) lista.innerHTML = html || vazioOps(); else lista.insertAdjacentHTML('beforeend', html);
       $('#opMais').classList.toggle('hide', r.pagina * r.porPagina >= r.total);
@@ -170,7 +248,7 @@
   function vazioOps() {
     const semInteresse = !(EU.interesses.segmentos || []).length && !(EU.interesses.palavras || []).length;
     if (F.filtro === 'meus' && semInteresse) return '<div class="vazio"><b>Conte o que sua empresa vende</b><p>Escolha segmentos e palavras-chave e o radar passa a separar as licitações certas para você.</p><a class="btn pri" href="#alertas">Definir interesses</a></div>';
-    if (F.filtro === 'favoritos') return '<div class="vazio">Nenhuma favorita ainda. Use ☆ Favoritar nas oportunidades.</div>';
+    if (F.filtro === 'favoritos') return '<div class="vazio">Nenhuma favorita ainda. Toque na estrela de uma licitação para guardar aqui.</div>';
     return '<div class="vazio">Nada encontrado com esses filtros agora. O radar consulta o PNCP de hora em hora.</div>';
   }
   $('#opLista').addEventListener('click', async ev => {
@@ -179,7 +257,7 @@
     if (b.dataset.acao === 'fav') {
       const v = b.getAttribute('aria-pressed') !== 'true';
       await api('POST', `/api/oportunidades/${enc}/favorito`, { valor: v });
-      b.setAttribute('aria-pressed', v); b.textContent = v ? '★ Favorita' : '☆ Favoritar';
+      b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Tirar das favoritas' : 'Favoritar'); toast(v ? 'Guardada nas favoritas.' : 'Saiu das favoritas.');
       if (!v && F.filtro === 'favoritos') card.remove();
     }
     if (b.dataset.acao === 'share') {
@@ -188,11 +266,12 @@
       try { await navigator.clipboard.writeText(url); toast('Link copiado. Cole no WhatsApp ou no e-mail.'); } catch { window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + url), '_blank', 'noopener'); }
       return;
     }
-    if (b.dataset.acao === 'desc') { await api('POST', `/api/oportunidades/${enc}/descartar`, { valor: true }); card.remove(); toast('Ok, não mostraremos mais esta.'); }
+    if (b.dataset.acao === 'desc') { await api('POST', `/api/oportunidades/${enc}/descartar`, { valor: true }); card.classList.add('sai'); setTimeout(() => card.remove(), 200);
+      toastAcao('Não mostraremos mais esta.', 'Desfazer', async () => { await api('POST', `/api/oportunidades/${enc}/descartar`, { valor: false }); carregaOps(true); }); }
     if (b.dataset.acao === 'det') {
       const det = card.querySelector('.det');
-      if (!det.classList.contains('hide')) { det.classList.add('hide'); return; }
-      det.classList.remove('hide'); det.innerHTML = '<span><span class="spin"></span> Buscando itens e documentos no PNCP…</span>';
+      if (!det.classList.contains('hide')) { det.classList.add('hide'); b.setAttribute('aria-expanded', false); b.textContent = 'Ver itens e edital'; return; }
+      det.classList.remove('hide'); b.setAttribute('aria-expanded', true); b.textContent = 'Fechar detalhes'; det.innerHTML = '<span><span class="spin"></span> Buscando itens e documentos no PNCP…</span>';
       try {
         const o = await api('GET', `/api/oportunidades/${enc}`);
         const itens = Array.isArray(o.itens) ? o.itens : [];
@@ -338,7 +417,7 @@
             ${atual ? '<span class="badge b-ok">Seu plano atual</span>' : `<button class="${p.destaque ? 'em' : 'pri'}" data-plassinar="${p.id}" ${r.pagamentosAtivos ? '' : 'disabled'}>Assinar ${esc(p.nome)}</button>`}</div>`;
         }).join('')}</div>
         ${r.pagamentosAtivos ? '<p class="k">Pagamento por Pix, boleto ou cartão, renovado automaticamente. Cancele quando quiser, sem multa.</p>' : `<p class="k">${EU.usuario.admin ? 'Cobrança desligada: preencha ASAAS_API_KEY no servidor.' : 'As assinaturas abrem em breve.'}</p>`}
-        <form id="plDados" class="fgrid hide" style="margin:14px 0;border:2px solid var(--ln);padding:16px">
+        <form id="plDados" class="fgrid hide" style="margin:14px 0;border:1px solid var(--ln);border-radius:18px;background:var(--bg);padding:18px">
           <p class="w2" style="margin:0"><b id="plDadosTit"></b><br><span class="k">Dados para emitir a cobrança.</span></p>
           <label>CNPJ<input id="plCnpj" inputmode="numeric" required value="${esc(window.__app?.perfil?.()?.cnpj || '')}"></label>
           <label>Razão social<input id="plRazao" required value="${esc(window.__app?.perfil?.()?.razao || '')}"></label>
@@ -482,5 +561,5 @@
     b.disabled = false; setTimeout(carregaPainel, 1500);
   });
 
-  iniciar(false);
+  if (!abreRedefinir()) iniciar(false);
 })();

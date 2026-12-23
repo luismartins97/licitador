@@ -1,10 +1,10 @@
 # Licitador na Play Store, com cobrança e link das oportunidades
 
-Este guia leva o Licitador do zero até a Play Store, já cobrando. Siga na ordem: cada etapa depende da anterior.
+Este guia leva o Licitador do zero até a Play Store, já cobrando. Siga na ordem: cada etapa depende da anterior. A ordem geral do lançamento (domínio, Play Store, Instagram e Google) está em [LANCAMENTO.md](LANCAMENTO.md).
 
 ## Como as três partes se encaixam
 
-1. **O link de cada oportunidade.** Toda licitação coletada ganha uma página pública, como `https://app.licitador.com.br/o/46000000000100-2026-123`. Ela aparece com imagem e valor quando colada no WhatsApp. O convite da página leva ao cadastro já com o segmento e o estado daquela licitação, e a pessoa entra no app vendo oportunidades parecidas. A página `/hoje` lista as do dia por segmento e serve de link da bio do Instagram.
+1. **O link de cada oportunidade.** Toda licitação coletada ganha uma página pública, como `https://www.licitador.com.br/o/46000000000100-2026-123`. Ela aparece com imagem e valor quando colada no WhatsApp. O convite da página leva ao cadastro já com o segmento e o estado daquela licitação, e a pessoa entra no app vendo oportunidades parecidas. A página `/hoje` lista as do dia e serve de link da bio do Instagram. As páginas `/licitacoes/...` reúnem tudo o que está aberto por segmento e estado.
 2. **A cobrança.** Toda conta nova tem 14 dias grátis. Depois, a empresa assina um dos planos pelo Asaas (Pix, boleto ou cartão). Quando o pagamento cai, o Asaas avisa o servidor e o acesso é liberado na hora.
 3. **O app Android.** É o próprio site empacotado para a Play Store (tecnologia Trusted Web Activity, da Google). Quando você atualiza o site, o app atualiza junto. Só é preciso gerar um pacote novo para trocar nome, ícone ou domínio.
 
@@ -28,7 +28,7 @@ Siga "Publicar na nuvem" no README. Desta vez, aponte **dois** endereços para o
 
 | Endereço | Para quê |
 |---|---|
-| `app.licitador.com.br` | O app, os alertas e as páginas públicas (`APP_URL`) |
+| `www.licitador.com.br` | O app, os alertas e as páginas públicas (`APP_URL`) |
 | `assinar.licitador.com.br` | Os links de pagamento enviados por e-mail (`CHECKOUT_URL`) |
 
 O segundo endereço existe por causa da regra da Play Store (veja a seção 6): links do endereço principal abrem dentro do app, onde não se pode vender, e links do segundo abrem no navegador.
@@ -58,7 +58,7 @@ Não precisam de configuração. O servidor gera as chaves na primeira vez que s
 4. No sandbox, use `ASAAS_URL=https://api-sandbox.asaas.com/v3`. Em produção, `https://api.asaas.com/v3`.
 5. Invente um token de 32 caracteres ou mais (letras e números, sem espaços) e coloque em `ASAAS_WEBHOOK_TOKEN`.
 6. Em **Integrações > Webhooks > Adicionar**, cadastre:
-   - **URL:** `https://app.licitador.com.br/api/pagamentos/asaas`
+   - **URL:** `https://www.licitador.com.br/api/pagamentos/asaas`
    - **Token de autenticação:** o mesmo do passo 5
    - **Versão da API:** v3; **envio:** sequencial
    - **Eventos de cobrança:** criada, confirmada, recebida, vencida, estornada e removida
@@ -105,7 +105,7 @@ O projeto Android já está pronto na pasta `android/`, configurado para Android
 2. Envie a pasta do projeto, de preferência pelo GitHub Desktop. Pelo site, arraste em duas partes, porque o limite é de 100 arquivos por envio. **Não envie a chave do Android nem o arquivo `.env`.**
 3. Em **Settings > Secrets and variables > Actions**:
    - Aba **Secrets**, crie `ANDROID_KEYSTORE_BASE64` (conteúdo do arquivo `chave-upload.base64.txt`) e `ANDROID_KEYSTORE_PASSWORD` (a senha do `LEIA-ME` da chave).
-   - Aba **Variables**, crie `DOMINIO` (ex.: `app.licitador.com.br`) e `ANDROID_PACOTE` (ex.: `br.com.licitador.app`).
+   - Aba **Variables**, crie `DOMINIO` (ex.: `www.licitador.com.br`) e `ANDROID_PACOTE` (ex.: `br.com.licitador.app`).
 4. Abra a aba **Actions**, escolha **App Android (Play Store)**, clique em **Run workflow** e informe a versão (`1.0.0`).
 5. Em uns 5 minutos, a execução termina. Baixe o `.aab` em **Artifacts**.
 
@@ -127,7 +127,7 @@ O app só abre em tela cheia depois que o site confirma que o app é seu.
 
 1. No Play Console, abra **Testar e lançar > Configuração > Integridade do app > Assinatura de apps** e copie a **impressão digital SHA-256 da chave de assinatura do app**.
 2. No `.env`, acrescente essa impressão em `ANDROID_SHA256`, separada por vírgula da que já está lá (a da sua chave de upload).
-3. Reinicie o servidor e abra `https://app.licitador.com.br/.well-known/assetlinks.json`. As duas impressões devem aparecer.
+3. Reinicie o servidor e abra `https://www.licitador.com.br/.well-known/assetlinks.json`. As duas impressões devem aparecer.
 4. Instale o app pelo link do teste interno. Ele deve abrir sem barra de endereço. Se a barra aparecer, confira o domínio, o pacote e as impressões.
 
 ## 10. Publicar
@@ -138,9 +138,9 @@ O app só abre em tela cheia depois que o site confirma que o app é seu.
 
 ## 11. Fazer o link das oportunidades chegar a quem tem interesse
 
-- **Bio do Instagram:** `app.licitador.com.br/hoje`. As artes diárias já dizem isso.
+- **Bio do Instagram:** `www.licitador.com.br/hoje`. As artes diárias já dizem isso.
 - **Grupos de WhatsApp de fornecedores:** compartilhe as páginas `/o/...` das maiores licitações do dia. A prévia mostra objeto, valor e prazo, e o convite já cadastra no segmento certo.
-- **Google:** cadastre o domínio no Google Search Console e envie `app.licitador.com.br/sitemap.xml`. Cada licitação vira uma página que pode aparecer nas buscas.
+- **Google:** cadastre o domínio no Google Search Console e envie `www.licitador.com.br/sitemap.xml`. Cada licitação vira uma página que pode aparecer nas buscas.
 - **No app:** o botão **Compartilhar** de cada oportunidade manda o link para a equipe ou para um parceiro.
 - **Acompanhe:** no Painel, "Cadastros por origem" mostra quantos vieram de link de oportunidade, da página Hoje e do app Android.
 

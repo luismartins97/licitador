@@ -4,20 +4,23 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cfg, canaisDisponiveis } from './config.js';
 import { q, J, kvGet, pastaMedia } from './db.js';
-import { sessao, exigeLogin, exigeAdmin, limiteLogin, hashSenha, confereSenha, criarSessao, encerrarSessao } from './auth.js';
+import { sessao, exigeLogin, exigeAdmin, limiteLogin, limiteRecuperacao, criarRecuperacao, redefinirSenha, hashSenha, confereSenha, criarSessao, encerrarSessao } from './auth.js';
 import { listaSegmentos } from './segmentos.js';
 import { MODALIDADES, itensDaContratacao, arquivosDaContratacao, baixarArquivo, linkPortal } from './pncp.js';
 import { coletar, cruzarNovas, cruzarEmpresa, estaColetando } from './radar.js';
 import { enviarAlertas, enviarTeste } from './notify/alertas.js';
+import { enviarEmail } from './notify/canais.js';
 import { publicarDoDia, gerarCard, selecionarDoDia } from './notify/instagram.js';
 import * as certidoes from './certidoes/index.js';
 import { lerEdital } from './ia.js';
-import { norm, log, soDigitos } from './util.js';
+import { norm, log, soDigitos, esc } from './util.js';
 import { SEGMENTOS } from './segmentos.js';
 import { planos, acesso, iniciarTeste, exigeAtivo, consumirIA, usoDoMes } from './planos.js';
 import * as pagamentos from './pagamentos.js';
 import { chavesPush, inscrever, remover, aparelhos } from './notify/push.js';
 import * as paginas from './paginas.js';
+import { paginaInicio, paginaLista } from './inicio.js';
+import { ESTADOS, ufDoSlug, urlLista } from './vitrine.js';
 import { slugOp, linkPublico } from './pncp.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,6 +40,12 @@ export function criarApp() {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     next();
   });
+  // Endereço provisório do Railway: quando APP_URL passa a ser o domínio próprio, as páginas antigas apontam para ele (301).
+  const casa = new URL(cfg.appUrl).host;
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || casa.endsWith('.up.railway.app') || !String(req.hostname).endsWith('.up.railway.app') || /^\/(api|health|media|\.well-known|sw\.js)/.test(req.path)) return next();
+    res.redirect(301, cfg.appUrl + req.originalUrl);
+  });
   app.use(express.json({ limit: '4mb' }));
   app.use(sessao);
 
@@ -51,29 +60,47 @@ export function criarApp() {
   });
 
   /* ---------- Páginas públicas ---------- */
-  const html = (res, corpo, status = 200) => res.status(status).type('html').setHeader('Cache-Control', 'public, max-age=300').send(corpo);
-  app.get('/o/:slug', (req, res) => {
+  const html = (res, corpo, status = 200) => res.status(status).type('html').setHeader('Cache-Control', 'public, max-age=300').setHeader('Vary', 'Cookie').send(corpo);
+  const pagina = fn => async (req, res) => { try { await fn(req, res); } catch (e) { log('[pagina]', req.path, e.message); if (!res.headersSent) html(res, paginas.paginaErro(), 500); } };
+  const mostraApp = (_req, res) => res.setHeader('Cache-Control', 'private, no-cache').setHeader('Vary', 'Cookie').sendFile(path.join(raiz, 'public', 'index.html'), { cacheControl: false });
+  app.get('/app', mostraApp);
+  // Início: quem já entrou, ou chega por convite, app instalado ou app Android, vai direto para o app; os demais veem a página pública.
+  app.get('/', pagina(async (req, res) => (req.usuario || req.query.cadastro || req.query.origem ? mostraApp(req, res) : html(res, await paginaInicio()))));
+  app.get('/index.html', (_req, res) => res.redirect(301, '/app'));
+  app.get('/o/:slug', pagina(async (req, res) => {
     const o = paginas.opPorSlug(req.params.slug);
     if (!o) return html(res, paginas.paginaNaoEncontrada(), 404);
-    res.setHeader('Vary', 'Cookie');
-    html(res, paginas.paginaOportunidade(o, { logado: !!req.usuario }));
-  });
+    html(res, await paginas.paginaOportunidade(o, { logado: !!req.usuario }));
+  }));
   app.get('/og/:slug.jpg', ok(async (req, res) => {
     const o = paginas.opPorSlug(req.params.slug);
     if (!o) throw erro('Não encontrada', 404);
     res.type('jpeg').setHeader('Cache-Control', 'public, max-age=86400');
     res.send(await paginas.imagemOg(o));
   }));
-  app.get('/hoje', (req, res) => {
-    const seg = SEGMENTOS[req.query.seg] ? String(req.query.seg) : '';
-    const uf = /^[A-Za-z]{2}$/.test(req.query.uf || '') ? String(req.query.uf).toUpperCase() : '';
-    html(res, paginas.paginaHoje({ seg, uf, logado: !!req.usuario }));
-  });
+  const leSeg = v => (Object.hasOwn(SEGMENTOS, String(v)) ? String(v) : '');
+  const leUf = v => { const t = String(v || ''); return Object.hasOwn(ESTADOS, t.toUpperCase()) ? t.toUpperCase() : Object.hasOwn(ufDoSlug, t) ? ufDoSlug[t] : ''; };
+  app.get('/hoje', pagina(async (req, res) => {
+    const seg = leSeg(req.query.seg), uf = leUf(req.query.uf);
+    if (seg || uf) return res.redirect(301, urlLista(seg, uf));
+    html(res, await paginas.paginaHoje({ logado: !!req.usuario }));
+  }));
+  // Listas: /licitacoes, /licitacoes/alimentos, /licitacoes/sao-paulo e /licitacoes/alimentos/sao-paulo. O formulário (?seg=&uf=) vira o endereço limpo.
+  app.get(['/licitacoes', '/licitacoes/:a', '/licitacoes/:a/:b'], pagina(async (req, res) => {
+    const { a, b } = req.params;
+    if (!a && (req.query.seg !== undefined || req.query.uf !== undefined)) return res.redirect(301, urlLista(leSeg(req.query.seg), leUf(req.query.uf)));
+    const seg = leSeg(a), uf = leUf(b || (seg ? '' : a));
+    if ((a && !seg && !uf) || (b && (!seg || !uf))) return html(res, paginas.paginaNaoEncontrada(), 404);
+    const n = Math.max(1, Math.floor(Number(req.query.pagina)) || 1);
+    if (req.path !== urlLista(seg, uf)) return res.redirect(301, urlLista(seg, uf, n));
+    const corpo = await paginaLista({ seg, uf, pagina: n, logado: !!req.usuario });
+    html(res, corpo || paginas.paginaNaoEncontrada(), corpo ? 200 : 404);
+  }));
   app.get('/privacidade', (_req, res) => html(res, paginas.paginaPrivacidade()));
   app.get('/termos', (_req, res) => html(res, paginas.paginaTermos()));
   app.get('/excluir-conta', (_req, res) => html(res, paginas.paginaExcluirConta()));
-  app.get('/robots.txt', (_req, res) => res.type('text').send(`User-agent: *\nAllow: /o/\nAllow: /hoje\nDisallow: /api/\nSitemap: ${cfg.appUrl}/sitemap.xml\n`));
-  app.get('/sitemap.xml', (_req, res) => res.type('application/xml').setHeader('Cache-Control', 'public, max-age=3600').send(paginas.sitemap()));
+  app.get('/robots.txt', (_req, res) => res.type('text').send(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${cfg.appUrl}/sitemap.xml\n`));
+  app.get('/sitemap.xml', pagina(async (_req, res) => { const x = await paginas.sitemap(); res.type('application/xml').setHeader('Cache-Control', 'public, max-age=3600').send(x); }));
 
   /* ---------- Webhook do Asaas (sem sessão: autenticado pelo token) ---------- */
   app.post('/api/pagamentos/asaas', (req, res) => {
@@ -110,6 +137,33 @@ export function criarApp() {
     const u = q('SELECT * FROM usuarios WHERE email=?').get(String(req.body.email || '').trim().toLowerCase());
     if (!u || !confereSenha(String(req.body.senha || ''), u.senha)) throw erro('E-mail ou senha incorretos', 401);
     criarSessao(res, u.id);
+    res.json({ ok: true });
+  }));
+  // A resposta é a mesma para e-mail com ou sem conta, e não espera o envio: assim ninguém descobre quem é cliente.
+  app.post('/api/auth/esqueci', limiteRecuperacao, ok((req, res) => {
+    if (!cfg.email.host) throw erro(`A recuperação por e-mail ainda não está ligada.${cfg.empresa.contato ? ' Escreva para ' + cfg.empresa.contato + '.' : ' Fale com o suporte.'}`, 503);
+    const u = q('SELECT id, email, nome FROM usuarios WHERE email=?').get(String(req.body.email || '').trim().toLowerCase());
+    const token = u && criarRecuperacao(u.id);
+    if (token) {
+      const link = `${cfg.appUrl}/app#redefinir=${token}`;
+      enviarEmail({
+        para: u.email, assunto: 'Crie uma nova senha no Licitador',
+        html: `<!doctype html><html><body style="margin:0;background:#f2f7f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#fff">
+      <tr><td style="background:#04140d;color:#fff;padding:18px 16px"><img src="${cfg.appUrl}/icones/icone-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:8px"> <b style="font-size:16px;vertical-align:middle">Licitador</b><div style="font-size:22px;font-weight:800;margin-top:10px">Crie uma nova senha</div></td></tr>
+      <tr><td style="padding:16px;font-size:15px">Olá, ${esc(u.nome || '')}. Toque no botão para escolher outra senha. O link vale por 1 hora e só pode ser usado uma vez.</td></tr>
+      <tr><td style="padding:0 16px 16px"><a href="${link}" style="background:#00845a;color:#fff;padding:13px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Criar nova senha</a></td></tr>
+      <tr><td style="padding:0 16px 16px;font-size:13px;color:#4a5550">Não foi você? Ignore este e-mail: a senha atual continua valendo.</td></tr></table></body></html>`,
+        texto: `Crie uma nova senha no Licitador: ${link} O link vale por 1 hora. Se não foi você, ignore este e-mail.`,
+      }).catch(e => log('recuperação de senha:', e.message));
+    }
+    res.json({ ok: true });
+  }));
+  app.post('/api/auth/nova-senha', limiteRecuperacao, ok((req, res) => {
+    const senha = String(req.body.senha || '');
+    if (senha.length < 8) throw erro('A senha precisa de pelo menos 8 caracteres');
+    const id = redefinirSenha(req.body.token, senha);
+    if (!id) throw erro('Este link venceu ou já foi usado. Peça um novo.', 400);
+    criarSessao(res, id);
     res.json({ ok: true });
   }));
   app.post('/api/auth/sair', (req, res) => { encerrarSessao(req, res); res.json({ ok: true }); });
@@ -163,7 +217,7 @@ export function criarApp() {
   /* ---------- Oportunidades ---------- */
   app.get('/api/oportunidades', exigeLogin, ok((req, res) => {
     exigeAtivo(req.empresa, req.usuario);
-    const { q: busca = '', uf = '', modalidade = '', filtro = 'meus', ordem = 'encerramento' } = req.query;
+    const { q: busca = '', uf = '', modalidade = '', filtro = 'meus', ordem = 'encerramento', quando = '' } = req.query;
     const pagina = Math.max(1, Number(req.query.pagina) || 1), porPagina = 30;
     const w = ['(o.encerramento IS NULL OR o.encerramento > ?)'], p = [new Date().toISOString()];
     if (filtro === 'meus') w.push('m.empresa_id IS NOT NULL AND m.descartado=0');
@@ -175,11 +229,17 @@ export function criarApp() {
     const ord = { encerramento: 'o.encerramento ASC', valor: 'o.valor DESC', recentes: 'o.coletado_em DESC', relevancia: 'm.score DESC, o.encerramento ASC' }[ordem] || 'o.encerramento ASC';
     const from = 'FROM oportunidades o LEFT JOIN matches m ON m.oportunidade_id=o.id AND m.empresa_id=?';
     const where = 'WHERE ' + w.join(' AND ');
-    const total = q(`SELECT COUNT(*) n ${from} ${where}`).get(req.empresa.id, ...p).n;
-    const itens = q(`SELECT o.id,o.cnpj,o.ano,o.seq,o.modalidade_id,o.modalidade,o.objeto,o.valor,o.abertura,o.encerramento,o.publicacao,o.orgao,o.unidade,o.municipio,o.uf,o.srp,o.link_origem,
-      m.score,m.termos,m.favorito ${from} ${where} ORDER BY ${ord} LIMIT ? OFFSET ?`).all(req.empresa.id, ...p, porPagina, (pagina - 1) * porPagina)
+    // Resumo clicável do topo: quantas ao todo, novas em 24 h e fechando em 3 dias, com os mesmos filtros da lista.
+    const ontem = new Date(Date.now() - 86400e3).toISOString().replace('T', ' ').slice(0, 19), em3 = new Date(Date.now() + 3 * 86400e3).toISOString();
+    const s = q(`SELECT COUNT(*) total, SUM(o.coletado_em >= ?) novas, SUM(o.encerramento <= ?) urgentes ${from} ${where}`).get(ontem, em3, req.empresa.id, ...p);
+    const resumo = { total: s.total, novas: s.novas || 0, urgentes: s.urgentes || 0 };
+    const extra = { novas: ['AND o.coletado_em >= ?', ontem], urgentes: ['AND o.encerramento <= ?', em3] }[quando];
+    const total = extra ? resumo[quando] : resumo.total;
+    if (extra) p.push(extra[1]);
+    const itens = q(`SELECT o.id,o.cnpj,o.ano,o.seq,o.modalidade_id,o.modalidade,o.objeto,o.valor,o.abertura,o.encerramento,o.publicacao,o.orgao,o.unidade,o.municipio,o.uf,o.srp,o.link_origem,o.coletado_em,
+      m.score,m.termos,m.favorito ${from} ${where} ${extra ? extra[0] : ''} ORDER BY ${ord} LIMIT ? OFFSET ?`).all(req.empresa.id, ...p, porPagina, (pagina - 1) * porPagina)
       .map(o => ({ ...o, termos: J(o.termos, []), combina: o.score != null, linkPncp: linkPortal(o), link: linkPublico(o) }));
-    res.json({ total, pagina, porPagina, itens, ultimaColeta: kvGet('ultima_coleta') });
+    res.json({ total, resumo, pagina, porPagina, itens, ultimaColeta: kvGet('ultima_coleta') });
   }));
   const pegaOp = id => { const o = q('SELECT * FROM oportunidades WHERE id=?').get(id); if (!o) throw erro('Oportunidade não encontrada', 404); return o; };
   app.get('/api/oportunidades/:id', exigeLogin, ok(async (req, res) => {
@@ -349,7 +409,7 @@ export function criarApp() {
   app.use(express.static(path.join(raiz, 'public'), {
     extensions: ['html'], maxAge: '1h',
     setHeaders: (res, f) => {
-      if (/sw\.js$|manifest\.webmanifest$/.test(f)) res.setHeader('Cache-Control', 'no-cache');
+      if (/sw\.js$|manifest\.webmanifest$|app\.js$|tema\.css$/.test(f)) res.setHeader('Cache-Control', 'no-cache');
       if (/fontes\//.test(f)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     },
   }));

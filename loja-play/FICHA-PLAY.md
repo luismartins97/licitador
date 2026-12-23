@@ -11,7 +11,7 @@ Tudo o que o Play Console pede, pronto para copiar e colar. As imagens estão ne
 | Categoria | Empresas |
 | Tags | Empresas, Produtividade |
 | E-mail de contato | o mesmo de `CONTATO_EMAIL` |
-| Site | https://SEU_DOMINIO/hoje |
+| Site | https://SEU_DOMINIO |
 | Política de privacidade | https://SEU_DOMINIO/privacidade |
 
 ### Descrição completa

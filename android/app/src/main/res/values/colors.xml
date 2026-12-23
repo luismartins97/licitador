@@ -14,5 +14,6 @@
      limitations under the License.
 -->
 <resources>
+    <color name="icone_fundo">#08301F</color>
     <color name="shortcut_background">#F5F5F5</color>
 </resources>
