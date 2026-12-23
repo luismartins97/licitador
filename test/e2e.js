@@ -180,6 +180,7 @@ try {
   r = await A('GET', '/api/oportunidades?filtro=todas'); const rs = r.corpo.resumo; assert.equal(rs.total, r.corpo.total); assert.equal(rs.novas, rs.total);
   r = await A('GET', '/api/oportunidades?filtro=todas&quando=urgentes'); assert.equal(r.corpo.total, rs.urgentes); assert.deepEqual(r.corpo.resumo, rs);
   assert.ok(r.corpo.itens.every(i => Date.parse(i.encerramento) <= Date.now() + 3 * 86400e3));
+  { const css = /href="(\/site\.css\?v=[0-9a-f]{10})"/.exec(await (await fetch(`http://localhost:${APP}/`)).text()); assert.ok(css, 'estilo com versão'); assert.equal((await fetch(`http://localhost:${APP}${css[1]}`)).status, 200); assert.equal((await fetch(`http://localhost:${APP}/gestao.js`)).headers.get('cache-control'), 'no-cache'); }
   passo('página inicial, app em /app, listas por segmento e estado, redirecionamentos, dados estruturados, sitemap e resumo do radar');
 
   const waComLink = registro.whatsapp.find(w => /\/o\/|#oportunidades/.test(w.template.components[0].parameters[3].text)); assert.ok(waComLink);

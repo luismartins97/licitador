@@ -12,7 +12,11 @@ import { planos } from './planos.js';
 import { brl, dataBR, dataHoraBR, esc, corta } from './util.js';
 import { marcaEm, nomeMarca } from './marca.js';
 import { ESTADOS, urlLista, indice, filtra, carregar, quantas } from './vitrine.js';
+import { createHash } from 'node:crypto';
 import { cartaoLista } from './inicio.js';
+
+/** Muda quando o arquivo muda: quem já visitou o site nunca vê página nova com estilo antigo guardado. */
+const ESTILO = '/site.css?v=' + createHash('sha1').update(fs.readFileSync(new URL('../public/site.css', import.meta.url))).digest('hex').slice(0, 10);
 
 const PREP = Object.fromEntries(Object.keys(SEGMENTOS).map(id => [id, preparaInteresses({ segmentos: [id] })]));
 
@@ -47,7 +51,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${noindex ?
 <meta property="og:type" content="website">${canonical ? `<meta property="og:url" content="${esc(canonical)}">` : ''}
 <meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icones/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icones/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="/icones/apple-touch-icon.png">
-<link rel="preload" href="/fontes/schibsted-grotesk-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/site.css">
+<link rel="preload" href="/fontes/schibsted-grotesk-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${ESTILO}">
 ${ld ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>` : ''}</head><body>
 <header class="top"><div class="wrap"><a class="marca" href="/">${nomeMarca('top')}</a><nav aria-label="Principal"><a href="/licitacoes">Licitações</a>${logado ? '<a class="btn vivo" href="/app">Abrir o app</a>' : '<a class="so-largo" href="/#como-funciona">Como funciona</a><a class="so-largo" href="/#planos">Planos</a><a href="/app">Entrar</a><a class="btn vivo so-largo" href="/?cadastro=1&amp;origem=topo">Testar grátis</a>'}</nav></div></header>
 ${inteira ? `<main style="padding-top:0">${corpo}</main>` : `<main><div class="wrap estreito">${corpo}</div></main>`}

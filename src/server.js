@@ -412,7 +412,7 @@ export function criarApp() {
   app.use(express.static(path.join(raiz, 'public'), {
     extensions: ['html'], maxAge: '1h',
     setHeaders: (res, f) => {
-      if (/sw\.js$|manifest\.webmanifest$|app\.js$|tema\.css$/.test(f)) res.setHeader('Cache-Control', 'no-cache');
+      if (/sw\.js$|manifest\.webmanifest$|app\.js$|gestao\.js$|tema\.css$/.test(f)) res.setHeader('Cache-Control', 'no-cache');
       if (/fontes\//.test(f)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     },
   }));
